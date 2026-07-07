@@ -30,41 +30,27 @@ Daily routine for staff:
 - **Reports** — any date range; opening / in / out / spoil / missing / current / value per item; download as CSV, Excel, or Print→PDF
 - **Backups** — automatic rolling snapshots + one-click JSON/CSV/Excel export + import/restore
 - **Google Sheets sync** — push/pull your entire database to a Google Sheet (see below)
-- **Offline-first PWA** — installable on phones/tablets, works with no internet
+- **Works without a connection** — all data lives on the device; losing internet mid-count loses nothing. (You need internet only to first load the page — or save `index.html` to the device and open it directly for fully offline use.)
 - **Dark mode**, large touch targets, mobile / tablet / desktop layouts
 
-## Run it locally
+## The whole app is ONE file
 
-No build step. Either just open `index.html` in a browser, or serve the folder:
-
-```bash
-cd coffee-shop-inventory
-python3 -m http.server 8080
-# open http://localhost:8080
-```
-
-(Serving over http enables the service worker / offline mode.)
+**`index.html` contains everything** — styles, code, sample data, icon. There is
+nothing to build and nothing else to upload. It even works if you just
+double-click the file on your computer.
 
 ## Deploy to GitHub Pages (free hosting)
 
 1. Create a new repository on GitHub (e.g. `cafestock`), **Public**.
-2. Upload everything in this folder (or push with git):
-   ```bash
-   cd coffee-shop-inventory
-   git init && git add -A && git commit -m "CaféStock"
-   git branch -M main
-   git remote add origin https://github.com/YOUR_USERNAME/cafestock.git
-   git push -u origin main
-   ```
+2. Click **Add file → Upload files** and upload **`index.html`** (that single file is enough; the `.md` guides are optional).
 3. On GitHub: **Settings → Pages → Source: Deploy from a branch → Branch: `main` / root → Save**.
 4. Wait ~1 minute. Your app is live at `https://YOUR_USERNAME.github.io/cafestock/`.
-5. On your phone/tablet, open that URL and use **Add to Home Screen** — it installs like an app and works offline.
+5. On your phone/tablet, open that URL and use **Add to Home Screen**.
 
 ### Updating the app later
 
-Edit the files, then commit + push (or re-upload on github.com). GitHub Pages
-redeploys automatically. Bump `CACHE_VERSION` in `sw.js` (e.g. `cafestock-v2`)
-so devices pick up the new version.
+Replace `index.html` with the new version (Upload files again → overwrite).
+GitHub Pages redeploys automatically; hard-refresh the page on your devices.
 
 ## Where your data lives
 
@@ -109,29 +95,20 @@ An orange dot appears in the top bar whenever you have local changes not yet pus
 
 ```
 coffee-shop-inventory/
-├── index.html              # app shell
-├── manifest.json           # PWA install metadata
-├── sw.js                   # service worker (offline cache)
-├── css/styles.css          # all styling, light/dark themes
-├── js/
-│   ├── utils.js            # helpers (format, download, toast…)
-│   ├── seed.js             # sample data from the paper sheets
-│   ├── store.js            # state, persistence, actions, counts, backups
-│   ├── export.js           # CSV / Excel / JSON export + import
-│   ├── sheets.js           # Google Sheets push/pull client
-│   ├── charts.js           # dependency-free SVG charts
-│   └── app.js              # views, routing, interactions
+├── index.html              # THE APP — single self-contained file, upload this
 ├── apps-script/Code.gs     # Google Sheets backend (paste into Apps Script)
-├── sample-data/sample-inventory.json
+├── sample-data/sample-inventory.json   # importable sample dataset
 ├── GOOGLE_SHEETS_SETUP.md  # step-by-step sync guide
 └── README.md
 ```
 
 ## Tech notes
 
-- Vanilla HTML/CSS/JS, zero runtime dependencies, no build step. Hand-written
-  CSS instead of a Tailwind CDN so the app is tiny (~60 KB total) and works
-  fully offline.
+- Vanilla HTML/CSS/JS, zero runtime dependencies, no build step, one file
+  (~90 KB). Hand-written CSS instead of a Tailwind CDN keeps it tiny and
+  self-contained.
+- Your data never leaves the browser (localStorage) unless you export or
+  push to Google Sheets — losing internet mid-shift doesn't lose your work.
 - Excel export uses the SpreadsheetML format (real multi-sheet workbook, no
   library). PDF reports use the browser's print dialog with print styles.
 - Every stock change stores a signed `delta`, so reports can reconstruct the

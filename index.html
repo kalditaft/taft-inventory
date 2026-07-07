@@ -5,13 +5,323 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#8b5e34" />
   <title>CaféStock — Inventory</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>☕</text></svg>" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Caf%C3%A9Stock%20%E2%80%94%20Coffee%20Shop%20Inventory%22%2C%22short_name%22%3A%22Caf%C3%A9Stock%22%2C%22description%22%3A%22Daily%20inventory%20counts%2C%20stock%20tracking%20and%20reports%20for%20a%20coffee%20shop.%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f6f3ef%22%2C%22theme_color%22%3A%22%238b5e34%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%3E%3Crect%20width%3D'100'%20height%3D'100'%20rx%3D'22'%20fill%3D'%25238b5e34'%2F%3E%3Ctext%20x%3D'50'%20y%3D'68'%20font-size%3D'52'%20text-anchor%3D'middle'%3E%E2%98%95%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%22%7D%5D%7D" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%270.9em%27 font-size=%2790%27>☕</text></svg>" />
+  <style>
+/* ============ Design tokens ============ */
+:root {
+  --bg: #f6f3ef;
+  --card: #ffffff;
+  --text: #241d18;
+  --muted: #8a7f76;
+  --border: #e8e1d9;
+  --accent: #8b5e34;
+  --accent-soft: #f3e9de;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --warn: #d97706;
+  --warn-soft: #fef3c7;
+  --ok: #16a34a;
+  --ok-soft: #dcfce7;
+  --radius: 16px;
+  --shadow: 0 1px 3px rgba(36, 29, 24, 0.07);
+  --tap: 46px; /* minimum touch target */
+}
+[data-theme="dark"] {
+  --bg: #16120f;
+  --card: #211c18;
+  --text: #f3ede7;
+  --muted: #a1968c;
+  --border: #322b25;
+  --accent: #c9995e;
+  --accent-soft: #32271c;
+  --danger: #f87171;
+  --danger-soft: #3a1d1d;
+  --warn: #fbbf24;
+  --warn-soft: #382c12;
+  --ok: #4ade80;
+  --ok-soft: #14301d;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.45;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+input, select, textarea { font: inherit; color: inherit; }
+
+/* ============ Layout ============ */
+#app { display: flex; min-height: 100vh; }
+#sidebar {
+  width: 230px; flex-shrink: 0;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  padding: 20px 14px;
+  display: flex; flex-direction: column; gap: 18px;
+  position: sticky; top: 0; height: 100vh;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px; }
+.brand-icon { font-size: 26px; }
+.brand-name { font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+.side-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.side-nav a {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border-radius: 12px;
+  text-decoration: none; color: var(--muted);
+  font-weight: 600; font-size: 15px;
+  min-height: var(--tap);
+}
+.side-nav a.active { background: var(--accent-soft); color: var(--accent); }
+.side-nav a:hover { background: var(--accent-soft); }
+.sidebar-foot { display: flex; flex-direction: column; gap: 8px; }
+
+#main { flex: 1; min-width: 0; padding: 0 22px 90px; }
+#topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 0 10px; gap: 10px;
+  position: sticky; top: 0; background: var(--bg); z-index: 5;
+}
+.topbar-title { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+#tabbar {
+  display: none;
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+  background: var(--card); border-top: 1px solid var(--border);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  justify-content: space-around;
+}
+#tabbar a {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 8px; border-radius: 12px; text-decoration: none;
+  color: var(--muted); font-size: 11px; font-weight: 600; min-width: 54px;
+}
+#tabbar a.active { color: var(--accent); background: var(--accent-soft); }
+#tabbar .tab-ico { font-size: 21px; }
+
+@media (max-width: 860px) {
+  #sidebar { display: none; }
+  #tabbar { display: flex; }
+  #main { padding: 0 12px 90px; }
+  .topbar-title { font-size: 20px; }
+}
+@media (min-width: 861px) { .mobile-only { display: none !important; } }
+
+/* ============ Components ============ */
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 16px; margin-bottom: 14px;
+}
+.card h3 { margin: 0 0 10px; font-size: 15px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+
+.grid { display: grid; gap: 12px; }
+.grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 860px) { .grid.cols-4 { grid-template-columns: repeat(2, 1fr); } }
+
+.stat { text-align: left; padding: 14px 16px; }
+.stat .stat-num { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+.stat .stat-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+.stat.warn .stat-num { color: var(--warn); }
+.stat.danger .stat-num { color: var(--danger); }
+.stat.ok .stat-num { color: var(--ok); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--tap); padding: 10px 18px;
+  border-radius: 14px; border: 1px solid var(--border);
+  background: var(--card); font-weight: 700; font-size: 15px;
+}
+.btn:active { transform: scale(0.97); }
+a.btn { text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+.btn.ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+.btn.small { min-height: 36px; padding: 4px 12px; font-size: 13px; border-radius: 10px; }
+.btn.block { width: 100%; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--border); background: var(--card);
+  border-radius: 999px; padding: 8px 14px;
+  font-weight: 600; font-size: 14px; min-height: 40px;
+}
+.chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.danger { background: var(--danger-soft); color: var(--danger); }
+.badge.muted { background: var(--accent-soft); color: var(--muted); }
+
+input[type="text"], input[type="number"], input[type="date"], input[type="url"], input[type="search"], select, textarea {
+  width: 100%; padding: 11px 13px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--bg);
+  min-height: var(--tap); outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+label.field { display: block; margin-bottom: 12px; font-size: 13px; font-weight: 700; color: var(--muted); }
+label.field > span { display: block; margin-bottom: 5px; }
+
+.search-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.search-row input { flex: 1; }
+
+.filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; -webkit-overflow-scrolling: touch; }
+.filters::-webkit-scrollbar { display: none; }
+.filters .chip { flex-shrink: 0; }
+
+/* Item rows */
+.item-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; background: var(--card);
+  border: 1px solid var(--border); border-radius: 14px; margin-bottom: 8px;
+}
+.item-photo {
+  width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
+  background: var(--accent-soft); display: flex; align-items: center; justify-content: center;
+  font-size: 20px; overflow: hidden;
+}
+.item-photo img { width: 100%; height: 100%; object-fit: cover; }
+.item-main { flex: 1; min-width: 0; cursor: pointer; }
+.item-name { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-sub { font-size: 12px; color: var(--muted); }
+.item-stock { text-align: right; flex-shrink: 0; }
+.item-stock .qty { font-size: 19px; font-weight: 800; }
+.item-stock .unit { font-size: 11px; color: var(--muted); font-weight: 600; }
+.stepper { display: flex; gap: 6px; flex-shrink: 0; }
+.stepper button {
+  width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--bg); font-size: 19px; font-weight: 800;
+}
+
+/* Count sheet */
+.count-cat { margin: 18px 0 8px; font-size: 13px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.count-row {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 10px 12px; margin-bottom: 8px;
+}
+.count-row .cr-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; gap: 8px; }
+.count-row .cr-name { font-weight: 700; font-size: 15px; }
+.count-row .cr-beg { font-size: 13px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.count-inputs { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; align-items: end; }
+.count-inputs .ci { text-align: center; }
+.count-inputs .ci span { display: block; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 3px; }
+.count-inputs input {
+  min-height: 44px; padding: 6px 4px; text-align: center; border-radius: 10px;
+  font-size: 16px; font-weight: 700;
+}
+.count-inputs input.touched { border-color: var(--accent); background: var(--accent-soft); }
+.cr-var { min-width: 64px; text-align: center; font-weight: 800; font-size: 14px; padding-bottom: 12px; }
+.cr-var.bad { color: var(--danger); }
+.cr-var.good { color: var(--ok); }
+@media (max-width: 480px) {
+  .count-inputs { grid-template-columns: repeat(4, 1fr); }
+  .cr-var { grid-column: 1 / -1; padding: 4px 0 0; }
+}
+
+.count-bar {
+  position: sticky; top: 58px; z-index: 4;
+  background: var(--bg); padding: 6px 0 10px;
+}
+
+/* History */
+.log-row { display: flex; gap: 12px; padding: 11px 4px; border-bottom: 1px solid var(--border); align-items: baseline; }
+.log-ico { font-size: 18px; flex-shrink: 0; }
+.log-main { flex: 1; min-width: 0; }
+.log-title { font-weight: 700; font-size: 14px; }
+.log-sub { font-size: 12px; color: var(--muted); }
+.log-qty { font-weight: 800; font-size: 15px; white-space: nowrap; }
+.log-qty.pos { color: var(--ok); }
+.log-qty.neg { color: var(--danger); }
+
+/* Tables (reports) */
+.table-wrap { overflow-x: auto; }
+table.rpt { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.rpt th, table.rpt td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.rpt th:first-child, table.rpt td:first-child { text-align: left; }
+table.rpt th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; position: sticky; top: 0; background: var(--card); }
+
+/* Alerts */
+.alert { display: flex; gap: 10px; align-items: center; padding: 11px 14px; border-radius: 12px; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
+.alert.warn { background: var(--warn-soft); color: var(--warn); }
+.alert.danger { background: var(--danger-soft); color: var(--danger); }
+.alert.muted { background: var(--accent-soft); color: var(--muted); }
+
+/* Modal */
+#modalRoot:empty { display: none; }
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(20, 14, 10, 0.55);
+  display: flex; align-items: flex-end; justify-content: center; z-index: 50;
+  animation: fadeIn 0.15s ease;
+}
+.modal {
+  background: var(--card); width: 100%; max-width: 560px;
+  border-radius: 22px 22px 0 0; padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+  max-height: 88vh; overflow-y: auto;
+  animation: slideUp 0.2s ease;
+}
+@media (min-width: 640px) {
+  .modal-overlay { align-items: center; }
+  .modal { border-radius: 22px; padding: 24px; }
+}
+.modal h2 { margin: 0 0 16px; font-size: 19px; }
+.modal-close { float: right; background: none; border: none; font-size: 22px; color: var(--muted); padding: 0 4px; }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes slideUp { from { transform: translateY(30px); opacity: 0; } }
+
+/* Employee picker */
+.emp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.emp-grid button {
+  padding: 18px 10px; border-radius: 16px; border: 1px solid var(--border);
+  background: var(--bg); font-weight: 700; font-size: 16px;
+}
+.emp-grid button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* Toast */
+#toastRoot { position: fixed; bottom: 84px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 60; pointer-events: none; }
+.toast {
+  background: var(--text); color: var(--bg); padding: 11px 20px;
+  border-radius: 999px; font-weight: 600; font-size: 14px;
+  animation: fadeIn 0.2s ease; box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+}
+
+/* Charts */
+.chart-svg { width: 100%; height: auto; display: block; }
+.hbar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+.hbar-label { width: 130px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.hbar-track { flex: 1; height: 12px; background: var(--accent-soft); border-radius: 999px; overflow: hidden; }
+.hbar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+.hbar-val { width: 70px; text-align: right; font-weight: 700; flex-shrink: 0; }
+
+.sync-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); display: none; }
+.sync-dot.show { display: block; }
+
+.empty { text-align: center; color: var(--muted); padding: 36px 16px; font-weight: 600; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+hr.sep { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+/* Print (PDF reports via browser print) */
+@media print {
+  #sidebar, #tabbar, #topbar .topbar-actions, .no-print { display: none !important; }
+  #main { padding: 0; }
+  body { background: #fff; color: #000; }
+  .card { box-shadow: none; border-color: #ccc; }
+}
+
+  </style>
 </head>
 <body>
   <div id="app">
-    <!-- Desktop sidebar / mobile bottom bar are both filled by JS -->
     <aside id="sidebar">
       <div class="brand">
         <span class="brand-icon">☕</span>
@@ -42,16 +352,1692 @@
   <div id="modalRoot"></div>
   <div id="toastRoot"></div>
 
-  <script src="js/utils.js"></script>
-  <script src="js/seed.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/export.js"></script>
-  <script src="js/sheets.js"></script>
-  <script src="js/charts.js"></script>
-  <script src="js/app.js"></script>
   <script>
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+/* ========== js/utils.js ========== */
+/* Small shared helpers. No dependencies. */
+const U = {
+  id() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  },
+
+  today() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  },
+
+  daysAgo(n) {
+    const d = new Date();
+    d.setDate(d.getDate() - n);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  },
+
+  /* Format a quantity: show halves as .5, strip trailing zeros */
+  qty(n) {
+    if (n === null || n === undefined || isNaN(n)) return '—';
+    return (Math.round(n * 100) / 100).toString();
+  },
+
+  money(n, sym) {
+    sym = sym || (window.Store ? Store.state.settings.currency : '₱');
+    return sym + (Math.round((n || 0) * 100) / 100).toLocaleString();
+  },
+
+  esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  },
+
+  fmtDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso.length === 10 ? iso + 'T12:00:00' : iso);
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  },
+
+  fmtTime(ts) {
+    return new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  },
+
+  timeAgo(ts) {
+    if (!ts) return 'never';
+    const s = Math.floor((Date.now() - ts) / 1000);
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + 'm ago';
+    if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+    return Math.floor(s / 86400) + 'd ago';
+  },
+
+  /* Trigger a browser download */
+  download(filename, content, mime) {
+    const blob = content instanceof Blob ? content : new Blob([content], { type: mime || 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  },
+
+  toast(msg) {
+    const root = document.getElementById('toastRoot');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    root.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  },
+
+  /* Resize an image file to a small thumbnail data-URL (keeps localStorage light) */
+  thumb(file, cb) {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      const s = 96 / Math.min(img.width, img.height);
+      c.width = Math.round(img.width * s);
+      c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL('image/jpeg', 0.75));
+      URL.revokeObjectURL(img.src);
+    };
+    img.src = URL.createObjectURL(file);
+  }
+};
+
+
+/* ========== js/seed.js ========== */
+/* Sample data transcribed from the shop's paper inventory sheets (July 2026).
+   Format: [name, category, unit, currentStock, minStock, unitCost]
+   Costs are rough placeholders — edit each item to set real costs. */
+
+const SEED_CATEGORIES = {
+  Barista: [
+    'Coffee & Tea', 'Milk & Dairy', 'Syrups & Sauces', 'Jams & Add-ons',
+    'Powders & Mixes', 'Cups & Packaging', 'Pastry'
+  ],
+  Kitchen: [
+    'Proteins & Frozen', 'Dry Goods', 'Sauces & Seasoning',
+    'Condiments & Spices', 'Fresh Produce', 'Cleaning & Supplies'
+  ]
+};
+
+const SEED_UNITS = ['PACK', 'PCS', 'BTL', 'TUB', 'CAN', 'TAB', 'KG', 'SACK', 'GRAMS', 'BOX', 'LITER'];
+
+const SEED_ITEMS = [
+  // ---- Coffee & Tea ----
+  ['Coffee Beans', 'Coffee & Tea', 'PACK', 3.5, 2, 550],
+  ['Coffee Beans 2', 'Coffee & Tea', 'PACK', 0.5, 1, 550],
+  ['Black Tea', 'Coffee & Tea', 'PACK', 0.5, 0.5, 180],
+  ['Hibiscus', 'Coffee & Tea', 'PACK', 0.5, 0.5, 200],
+  ['Excess Shot', 'Coffee & Tea', 'GRAMS', 0, 0, 0],
+  // ---- Milk & Dairy ----
+  ['Full Cream Milk', 'Milk & Dairy', 'PCS', 51, 12, 95],
+  ['Oat Milk', 'Milk & Dairy', 'PCS', 5, 2, 180],
+  ['Whipped Cream', 'Milk & Dairy', 'PCS', 0.5, 1, 220],
+  ['Condensed Milk', 'Milk & Dairy', 'PCS', 3.5, 2, 55],
+  ['All Purpose Cream', 'Milk & Dairy', 'PCS', 2, 1, 75],
+  ['Leche Flan', 'Milk & Dairy', 'PCS', 1.5, 1, 60],
+  ['Vanilla Ice Cream', 'Milk & Dairy', 'TUB', 0.5, 0.5, 250],
+  // ---- Syrups & Sauces ----
+  ['Vanilla Syrup', 'Syrups & Sauces', 'BTL', 4.5, 1, 380],
+  ['French Vanilla', 'Syrups & Sauces', 'BTL', 0, 1, 380],
+  ['White Chocolate', 'Syrups & Sauces', 'BTL', 2.5, 1, 380],
+  ['Dark Chocolate', 'Syrups & Sauces', 'BTL', 1.5, 1, 380],
+  ['Caramel Sauce', 'Syrups & Sauces', 'BTL', 0.5, 1, 380],
+  ['Lemonade', 'Syrups & Sauces', 'BTL', 0, 0.5, 300],
+  ['Green Apple', 'Syrups & Sauces', 'BTL', 1.5, 0.5, 300],
+  ['Lychee', 'Syrups & Sauces', 'BTL', 1.5, 0.5, 300],
+  ['Brown Sugar Syrup', 'Syrups & Sauces', 'BTL', 0.5, 1, 320],
+  ['Ube Syrup', 'Syrups & Sauces', 'BTL', 0, 0.5, 320],
+  ['Biscoff Spread', 'Syrups & Sauces', 'BTL', 2, 1, 450],
+  ['Sugar Syrup', 'Syrups & Sauces', 'CAN', 0.5, 0.5, 150],
+  ['Peanut Butter', 'Syrups & Sauces', 'BTL', 0.5, 0.5, 180],
+  ['Honey Bee', 'Syrups & Sauces', 'BTL', 1.5, 0.5, 250],
+  // ---- Jams & Add-ons ----
+  ['Strawberry Jam', 'Jams & Add-ons', 'TUB', 2.5, 1, 200],
+  ['Nata', 'Jams & Add-ons', 'TUB', 2, 1, 120],
+  ['Coffee Jelly', 'Jams & Add-ons', 'TUB', 0, 1, 100],
+  ['Tapioca Pearls', 'Jams & Add-ons', 'PACK', 0, 1, 90],
+  // ---- Powders & Mixes ----
+  ['Matcha', 'Powders & Mixes', 'PACK', 7.5, 2, 480],
+  ['Artisan', 'Powders & Mixes', 'PACK', 0.5, 0.5, 350],
+  ['Milo', 'Powders & Mixes', 'PACK', 0, 0.5, 220],
+  ['Nutella', 'Powders & Mixes', 'PACK', 0, 0.5, 400],
+  ['Ube Powder', 'Powders & Mixes', 'PACK', 0.5, 0.5, 300],
+  ['Thai', 'Powders & Mixes', 'PACK', 0, 0.5, 280],
+  ['Okinawa', 'Powders & Mixes', 'PACK', 0, 0.5, 280],
+  ['Pink Lemonade', 'Powders & Mixes', 'PACK', 1.5, 0.5, 260],
+  ['Milktea Creamer', 'Powders & Mixes', 'PACK', 0, 1, 240],
+  ['Biscoff Cookie', 'Powders & Mixes', 'PACK', 2, 1, 190],
+  ['Ricoa Powder', 'Powders & Mixes', 'PACK', 2, 1, 160],
+  ['Powdered Milk', 'Powders & Mixes', 'PACK', 0.5, 0.5, 210],
+  ['Cinnamon', 'Powders & Mixes', 'PACK', 1.5, 0.5, 120],
+  ['Oreo Crushed', 'Powders & Mixes', 'PACK', 0.5, 0.5, 150],
+  ['Batirol', 'Powders & Mixes', 'PCS', 40, 10, 15],
+  ['Chocnut', 'Powders & Mixes', 'PACK', 0, 0.5, 100],
+  ['Himalaya Salt', 'Powders & Mixes', 'TUB', 0.5, 0.5, 130],
+  ['Asin Tibuok', 'Powders & Mixes', 'TUB', 0.5, 0.5, 200],
+  // ---- Cups & Packaging ----
+  ['Yabasha Cold Cups', 'Cups & Packaging', 'PCS', 311, 100, 4],
+  ['Chinko Cold Cups', 'Cups & Packaging', 'PCS', 436, 100, 4],
+  ['Chinko Hot Cups', 'Cups & Packaging', 'PCS', 14, 50, 4],
+  ['Dome Lids', 'Cups & Packaging', 'PACK', 3.5, 1, 120],
+  ['Cold Lids', 'Cups & Packaging', 'PACK', 5.5, 1, 110],
+  ['Hot Lids', 'Cups & Packaging', 'PACK', 0.5, 1, 110],
+  ['Cup Sleeves', 'Cups & Packaging', 'PCS', 0.5, 1, 90],
+  ['Big Straw', 'Cups & Packaging', 'PACK', 1.5, 1, 85],
+  ['Thin Straw', 'Cups & Packaging', 'PACK', 3.5, 1, 70],
+  ['Single Takeout Bag', 'Cups & Packaging', 'PACK', 1.5, 1, 95],
+  ['Double Takeout Bag', 'Cups & Packaging', 'PACK', 0.5, 1, 110],
+  ['Stirrer', 'Cups & Packaging', 'PACK', 2.5, 1, 60],
+  // ---- Pastry ----
+  ['Red Velvet', 'Pastry', 'PCS', 7, 3, 45],
+  ['Double Fudge Brownie', 'Pastry', 'PCS', 0, 3, 40],
+  ['Classic Cookies', 'Pastry', 'PCS', 0, 3, 30],
+  ['Biscoff Blondies', 'Pastry', 'PCS', 0, 3, 45],
+  ['Salted Caramel Brownie', 'Pastry', 'PCS', 0, 3, 40],
+  ['Peanut Butter Brownie', 'Pastry', 'PCS', 0, 3, 40],
+  ['Banana Muffin', 'Pastry', 'PCS', 0, 3, 35],
+  // ---- Proteins & Frozen ----
+  ['Chicken Breast', 'Proteins & Frozen', 'KG', 9, 3, 220],
+  ['Ground Beef', 'Proteins & Frozen', 'KG', 0, 2, 320],
+  ['Tonkatsu', 'Proteins & Frozen', 'PACK', 5, 2, 180],
+  ['Hungarian Sausage', 'Proteins & Frozen', 'PACK', 8, 2, 200],
+  ['Chicken Thighs', 'Proteins & Frozen', 'KG', 6, 2, 190],
+  ['Korean Spam', 'Proteins & Frozen', 'CAN', 3, 1, 160],
+  ['Crinkle Fries', 'Proteins & Frozen', 'PACK', 2, 1, 170],
+  ['Wedges', 'Proteins & Frozen', 'PACK', 2, 1, 160],
+  ['Bacon', 'Proteins & Frozen', 'PACK', 1.5, 1, 210],
+  ['Tapa', 'Proteins & Frozen', 'PACK', 12, 2, 190],
+  ['Tocino', 'Proteins & Frozen', 'PACK', 3, 1, 150],
+  ['Liempo', 'Proteins & Frozen', 'PACK', 3, 1, 260],
+  ['Longganisa', 'Proteins & Frozen', 'PACK', 14, 2, 140],
+  ['Tempura', 'Proteins & Frozen', 'PACK', 2, 1, 220],
+  ['Chicharon Bulaklak', 'Proteins & Frozen', 'PACK', 2, 1, 250],
+  ['Chili Con Carne', 'Proteins & Frozen', 'PCS', 15, 5, 80],
+  ['Sisig Bagnet', 'Proteins & Frozen', 'PACK', 0, 1, 280],
+  ['Sisig Lumpia', 'Proteins & Frozen', 'PCS', 0, 5, 25],
+  ['Butter', 'Proteins & Frozen', 'PACK', 1.5, 1, 130],
+  // ---- Dry Goods ----
+  ['Spaghetti Pasta', 'Dry Goods', 'PACK', 0, 1, 80],
+  ['Fettuccine Pasta', 'Dry Goods', 'PACK', 14, 3, 90],
+  ['Egg', 'Dry Goods', 'PCS', 104, 30, 9],
+  ['Rice', 'Dry Goods', 'SACK', 0.5, 0.5, 2400],
+  ['Bread Crumbs', 'Dry Goods', 'PACK', 1.5, 1, 70],
+  ['Flour', 'Dry Goods', 'KG', 2.5, 1, 55],
+  ['Cornstarch', 'Dry Goods', 'KG', 0, 0.5, 60],
+  ['Parsley', 'Dry Goods', 'PACK', 1.5, 0.5, 50],
+  ['Brown Sugar', 'Dry Goods', 'PACK', 0.5, 1, 65],
+  ['White Sugar', 'Dry Goods', 'PACK', 1.5, 1, 70],
+  ['Fried Garlic', 'Dry Goods', 'PACK', 0.5, 0.5, 90],
+  ['Sesame Seeds', 'Dry Goods', 'PACK', 0.5, 0.5, 60],
+  ['Takeout Bag (Kitchen)', 'Dry Goods', 'PCS', 0.5, 1, 95],
+  ['Plastic Takeout', 'Dry Goods', 'PACK', 0.5, 1, 85],
+  ['Nachos Chips', 'Dry Goods', 'PACK', 6, 2, 110],
+  ['Quick Melt Cheese', 'Dry Goods', 'PACK', 1.5, 1, 190],
+  ['Bread', 'Dry Goods', 'PCS', 0.5, 1, 75],
+  ['Century Tuna', 'Dry Goods', 'CAN', 1, 1, 45],
+  ['Reno', 'Dry Goods', 'CAN', 0, 0.5, 40],
+  ['Corned Beef', 'Dry Goods', 'CAN', 1.5, 1, 55],
+  ['Lumpia Wrapper', 'Dry Goods', 'PACK', 0, 1, 45],
+  // ---- Sauces & Seasoning ----
+  ['Buffalo Sauce', 'Sauces & Seasoning', 'BTL', 1.5, 1, 180],
+  ['Soy Garlic Sauce', 'Sauces & Seasoning', 'BTL', 1.5, 1, 180],
+  ['Korean Sauce', 'Sauces & Seasoning', 'BTL', 1.5, 1, 180],
+  ['Honey Butter Sauce', 'Sauces & Seasoning', 'BTL', 1, 1, 190],
+  ['Snow Cheese', 'Sauces & Seasoning', 'PACK', 0.5, 0.5, 150],
+  ['Mamasitas BBQ', 'Sauces & Seasoning', 'PACK', 0, 0.5, 60],
+  ['Cheese Sauce', 'Sauces & Seasoning', 'PACK', 6, 2, 95],
+  ['Pesto Sauce', 'Sauces & Seasoning', 'PACK', 2, 1, 140],
+  ['Liquid Seasoning', 'Sauces & Seasoning', 'BTL', 1.5, 1, 65],
+  ['Tomato Sauce', 'Sauces & Seasoning', 'PACK', 0.5, 1, 35],
+  ['Tomato Paste', 'Sauces & Seasoning', 'PACK', 0, 0.5, 30],
+  ['Bagoong', 'Sauces & Seasoning', 'BTL', 0.5, 0.5, 85],
+  ['Honey Bagoong', 'Sauces & Seasoning', 'PACK', 0, 0.5, 95],
+  ['Sisig Sauce', 'Sauces & Seasoning', 'PACK', 0, 0.5, 70],
+  ['Pomodoro', 'Sauces & Seasoning', 'PACK', 0, 0.5, 120],
+  // ---- Condiments & Spices ----
+  ['Salt', 'Condiments & Spices', 'PACK', 1.5, 1, 25],
+  ['Pepper', 'Condiments & Spices', 'PACK', 2.5, 1, 60],
+  ['Cumin', 'Condiments & Spices', 'PACK', 0.5, 0.5, 70],
+  ['Thyme', 'Condiments & Spices', 'PACK', 0.5, 0.5, 70],
+  ['Paprika', 'Condiments & Spices', 'PACK', 0.5, 0.5, 80],
+  ['Chicken Powder', 'Condiments & Spices', 'PACK', 1, 0.5, 90],
+  ['Soy Sauce', 'Condiments & Spices', 'TAB', 0.5, 0.5, 50],
+  ['Vinegar', 'Condiments & Spices', 'TAB', 0, 0.5, 40],
+  ['Mayonnaise', 'Condiments & Spices', 'TAB', 1.5, 1, 110],
+  ['Ketchup', 'Condiments & Spices', 'TAB', 1.5, 1, 85],
+  ['Hot Sauce', 'Condiments & Spices', 'TAB', 1.5, 0.5, 95],
+  ['Cooking Oil', 'Condiments & Spices', 'CAN', 0.5, 0.5, 650],
+  ['Beef Cubes', 'Condiments & Spices', 'PCS', 10, 5, 8],
+  ['Pork Cubes', 'Condiments & Spices', 'PCS', 5, 5, 8],
+  ['Garlic Powder', 'Condiments & Spices', 'PACK', 0, 0.5, 75],
+  ['Parmesan', 'Condiments & Spices', 'TAB', 1, 0.5, 210],
+  ['Sriracha', 'Condiments & Spices', 'BTL', 0, 0.5, 130],
+  ['Honey', 'Condiments & Spices', 'BTL', 0.5, 0.5, 190],
+  ['Peanut Butter (Kitchen)', 'Condiments & Spices', 'BTL', 0.5, 0.5, 120],
+  ['Tomato Catsup', 'Condiments & Spices', 'BTL', 1.5, 1, 75],
+  ['Salted Egg Powder', 'Condiments & Spices', 'PACK', 1.5, 0.5, 160],
+  ['Garlic Parmesan', 'Condiments & Spices', 'PACK', 1.5, 0.5, 160],
+  // ---- Fresh Produce ----
+  ['White Onion', 'Fresh Produce', 'PCS', 27, 10, 12],
+  ['Red Onion', 'Fresh Produce', 'PCS', 0, 5, 14],
+  ['Cabbage', 'Fresh Produce', 'PCS', 1.5, 1, 55],
+  ['Peeled Garlic', 'Fresh Produce', 'PCS', 2.5, 1, 90],
+  ['Carrots', 'Fresh Produce', 'PCS', 0, 3, 15],
+  ['Tomatoes', 'Fresh Produce', 'KG', 5, 2, 80],
+  ['Lemon', 'Fresh Produce', 'PCS', 6, 3, 25],
+  ['Onion Leeks', 'Fresh Produce', 'PCS', 0, 2, 20],
+  ['Celery', 'Fresh Produce', 'PCS', 3, 1, 40],
+  ['Bell Pepper', 'Fresh Produce', 'PCS', 0, 2, 30],
+  // ---- Cleaning & Supplies ----
+  ['Detergent', 'Cleaning & Supplies', 'PACK', 0.5, 0.5, 60],
+  ['Zonrox', 'Cleaning & Supplies', 'TAB', 0.5, 0.5, 45]
+];
+
+/* Build the initial application state from the seed */
+function buildSeedState() {
+  const now = Date.now();
+  const items = SEED_ITEMS.map(([name, category, unit, stock, min, cost]) => ({
+    id: U.id(),
+    name, category, unit,
+    currentStock: stock,
+    minStock: min,
+    cost: cost || 0,
+    supplier: '',
+    notes: '',
+    photo: '',
+    updatedAt: now
+  }));
+  return {
+    version: 1,
+    settings: {
+      shopName: 'My Coffee Shop',
+      currency: '₱',
+      theme: 'light',
+      staleDays: 3,
+      sheetsUrl: '',
+      lastSync: 0,
+      dirty: false,
+      employees: ['Ben', 'Ana', 'Marco'],
+      categories: SEED_CATEGORIES,
+      units: SEED_UNITS.slice(),
+      suppliers: []
+    },
+    items,
+    transactions: [],
+    counts: []
+  };
+}
+
+
+/* ========== js/store.js ========== */
+/* Central data store. Persists everything to localStorage and keeps
+   rolling automatic backups. All mutations go through Store so that
+   saving + backups + sync-dirty flags happen in one place. */
+
+const Store = {
+  KEY: 'cafestock.data',
+  BACKUP_KEY: 'cafestock.backups',
+  EMP_KEY: 'cafestock.currentEmployee',
+  MAX_BACKUPS: 12,
+  BACKUP_MIN_INTERVAL: 10 * 60 * 1000, // at most one auto-backup per 10 min
+
+  state: null,
+
+  load() {
+    let saved = null;
+    try {
+      const raw = localStorage.getItem(this.KEY);
+      saved = raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      console.error('Failed to load saved data, starting fresh', e);
+    }
+    if (saved && Array.isArray(saved.items) && saved.settings) {
+      this.state = saved;
+    } else {
+      this.state = buildSeedState();
+      localStorage.setItem(this.KEY, JSON.stringify(this.state));
+    }
+  },
+
+  persist(markDirty = true) {
+    if (markDirty) this.state.settings.dirty = true;
+    localStorage.setItem(this.KEY, JSON.stringify(this.state));
+    this.autoBackup();
+    if (window.App) App.refreshSyncDot();
+  },
+
+  /* ---------- Items ---------- */
+  getItem(id) { return this.state.items.find(i => i.id === id); },
+
+  allCategories() {
+    const c = this.state.settings.categories;
+    return [...c.Barista, ...c.Kitchen];
+  },
+
+  stationOf(category) {
+    return this.state.settings.categories.Barista.includes(category) ? 'Barista' : 'Kitchen';
+  },
+
+  saveItem(item) {
+    const idx = this.state.items.findIndex(i => i.id === item.id);
+    item.updatedAt = Date.now();
+    if (idx >= 0) this.state.items[idx] = item;
+    else this.state.items.push(item);
+    this.persist();
+  },
+
+  deleteItem(id) {
+    this.state.items = this.state.items.filter(i => i.id !== id);
+    this.persist();
+  },
+
+  /* ---------- Stock actions ----------
+     Every stock change is applied through here so a transaction with a
+     signed `delta` is always logged. That signed delta lets reports
+     reconstruct stock levels at any past date. */
+  ACTIONS: {
+    delivery:  { label: 'Delivery (Stock In)', sign: +1, icon: '📥' },
+    usage:     { label: 'Usage (Stock Out)',   sign: -1, icon: '📤' },
+    waste:     { label: 'Waste',               sign: -1, icon: '🗑️' },
+    spoiled:   { label: 'Spoiled',             sign: -1, icon: '🦠' },
+    damaged:   { label: 'Damaged',             sign: -1, icon: '💔' },
+    missing:   { label: 'Missing',             sign: -1, icon: '❓' },
+    returned:  { label: 'Returned to supplier', sign: -1, icon: '↩️' },
+    transfer:  { label: 'Transfer out',        sign: -1, icon: '🔄' },
+    adjust:    { label: 'Adjustment',          sign: 0,  icon: '✏️' },
+    count:     { label: 'Daily count',         sign: 0,  icon: '📋' }
+  },
+
+  applyAction(itemId, action, qty, opts = {}) {
+    const item = this.getItem(itemId);
+    if (!item || !qty && action !== 'adjust') return;
+    let delta;
+    if (action === 'adjust') {
+      delta = qty - item.currentStock; // qty = the new absolute stock level
+    } else {
+      delta = this.ACTIONS[action].sign * Math.abs(qty);
+    }
+    item.currentStock = Math.round((item.currentStock + delta) * 100) / 100;
+    item.updatedAt = Date.now();
+    this.logTx(item, action, delta, opts);
+    this.persist();
+    return item;
+  },
+
+  logTx(item, action, delta, opts = {}) {
+    this.state.transactions.unshift({
+      id: U.id(),
+      ts: opts.ts || Date.now(),
+      date: opts.date || U.today(),
+      employee: opts.employee || Store.currentEmployee() || '—',
+      itemId: item.id,
+      itemName: item.name,
+      unit: item.unit,
+      action,
+      delta: Math.round(delta * 100) / 100,
+      reason: opts.reason || '',
+      note: opts.note || ''
+    });
+    // Keep the log from growing unbounded (~1 year of heavy use)
+    if (this.state.transactions.length > 8000) this.state.transactions.length = 8000;
+  },
+
+  /* ---------- Daily counts ---------- */
+  getCount(date) { return this.state.counts.find(c => c.date === date); },
+
+  startCount(date) {
+    let c = this.getCount(date);
+    if (c) return c;
+    const rows = {};
+    this.state.items.forEach(i => { rows[i.id] = { beg: i.currentStock, in: '', out: '', spoil: '', end: '', note: '' }; });
+    c = {
+      id: U.id(), date, status: 'open',
+      openedBy: this.currentEmployee() || '—', openedAt: Date.now(),
+      closedBy: '', closedAt: 0, rows
+    };
+    this.state.counts.unshift(c);
+    if (this.state.counts.length > 120) this.state.counts.length = 120;
+    this.persist();
+    return c;
+  },
+
+  /* Close the day: ending stock becomes current stock, and every movement
+     (deliveries, usage, spoilage, variance) is logged as a transaction. */
+  closeCount(date) {
+    const c = this.getCount(date);
+    if (!c || c.status === 'closed') return c;
+    const emp = this.currentEmployee() || '—';
+    this.state.items.forEach(item => {
+      const r = c.rows[item.id];
+      if (!r) return;
+      const beg = num(r.beg, item.currentStock);
+      const inn = num(r.in, 0), spoil = num(r.spoil, 0);
+      const hasEnd = r.end !== '' && r.end != null;
+      const hasOut = r.out !== '' && r.out != null;
+      let out = num(r.out, 0);
+      let end;
+      if (hasEnd) {
+        end = num(r.end, beg);
+        if (!hasOut) out = Math.max(0, beg + inn - spoil - end); // derive usage from the count
+      } else {
+        end = beg + inn - out - spoil; // no physical count entered
+      }
+      const missing = hasEnd && hasOut ? round2(beg + inn - out - spoil - end) : 0;
+      const opts = { employee: emp, date, note: r.note || '' };
+      if (inn) this.logTx(item, 'delivery', inn, opts);
+      if (out) this.logTx(item, 'usage', -out, opts);
+      if (spoil) this.logTx(item, 'spoiled', -spoil, opts);
+      if (missing) this.logTx(item, 'missing', -missing, { ...opts, reason: 'Count variance' });
+      if (inn || out || spoil || missing || hasEnd) {
+        item.currentStock = round2(end);
+        item.updatedAt = Date.now();
+      }
+      r.computed = { out: round2(out), end: round2(end), missing };
+    });
+    c.status = 'closed';
+    c.closedBy = emp;
+    c.closedAt = Date.now();
+    this.persist();
+    return c;
+
+    function num(v, d) { const n = parseFloat(v); return isNaN(n) ? d : n; }
+    function round2(n) { return Math.round(n * 100) / 100; }
+  },
+
+  /* ---------- Employees ---------- */
+  currentEmployee() { return localStorage.getItem(this.EMP_KEY) || ''; },
+  setEmployee(name) { localStorage.setItem(this.EMP_KEY, name); },
+
+  /* ---------- Derived stats ---------- */
+  lowStock() { return this.state.items.filter(i => i.currentStock > 0 && i.currentStock <= i.minStock); },
+  outOfStock() { return this.state.items.filter(i => i.currentStock <= 0); },
+  staleItems() {
+    const cutoff = Date.now() - this.state.settings.staleDays * 86400000;
+    return this.state.items.filter(i => i.updatedAt < cutoff);
+  },
+  inventoryValue() {
+    return this.state.items.reduce((s, i) => s + Math.max(0, i.currentStock) * (i.cost || 0), 0);
+  },
+
+  /* Usage totals per item between two dates (inclusive), from the log */
+  usageBetween(from, to) {
+    const map = {};
+    this.state.transactions.forEach(t => {
+      if (t.date < from || t.date > to) return;
+      const m = map[t.itemId] || (map[t.itemId] = { in: 0, out: 0, spoil: 0, missing: 0 });
+      if (t.action === 'delivery') m.in += t.delta;
+      else if (t.action === 'usage') m.out += -t.delta;
+      else if (t.action === 'spoiled' || t.action === 'waste' || t.action === 'damaged') m.spoil += -t.delta;
+      else if (t.action === 'missing') m.missing += -t.delta;
+    });
+    return map;
+  },
+
+  /* Net stock change per item since a date — used to reconstruct opening stock */
+  netChangeSince(from) {
+    const map = {};
+    this.state.transactions.forEach(t => {
+      if (t.date < from) return;
+      map[t.itemId] = (map[t.itemId] || 0) + t.delta;
+    });
+    return map;
+  },
+
+  /* ---------- Backups ---------- */
+  autoBackup() {
+    try {
+      const backups = this.getBackups();
+      const last = backups[0];
+      if (last && Date.now() - last.ts < this.BACKUP_MIN_INTERVAL) return;
+      backups.unshift({ ts: Date.now(), data: JSON.stringify(this.state) });
+      if (backups.length > this.MAX_BACKUPS) backups.length = this.MAX_BACKUPS;
+      localStorage.setItem(this.BACKUP_KEY, JSON.stringify(backups));
+    } catch (e) { /* storage full — skip backup rather than crash */ }
+  },
+
+  getBackups() {
+    try { return JSON.parse(localStorage.getItem(this.BACKUP_KEY)) || []; }
+    catch (e) { return []; }
+  },
+
+  restoreBackup(ts) {
+    const b = this.getBackups().find(x => x.ts === ts);
+    if (!b) return false;
+    this.state = JSON.parse(b.data);
+    localStorage.setItem(this.KEY, JSON.stringify(this.state));
+    return true;
+  },
+
+  /* ---------- Full import / export ---------- */
+  exportData() { return JSON.parse(JSON.stringify(this.state)); },
+
+  importData(data) {
+    if (!data || !Array.isArray(data.items) || !data.settings) {
+      throw new Error('Not a valid CaféStock backup file');
+    }
+    this.state = data;
+    this.persist(false);
+  },
+
+  resetAll() {
+    this.state = buildSeedState();
+    this.persist(false);
+  }
+};
+
+
+/* ========== js/export.js ========== */
+/* Export / import: JSON (full backup), CSV, and Excel.
+   Excel export uses the SpreadsheetML XML format — a real multi-sheet
+   workbook that Excel/Numbers/Google Sheets open, with zero libraries. */
+
+const Exporter = {
+  stamp() { return U.today() + '_' + new Date().toTimeString().slice(0, 5).replace(':', '') ; },
+
+  /* ---------- JSON (lossless full backup) ---------- */
+  exportJSON() {
+    U.download('cafestock-backup-' + this.stamp() + '.json', JSON.stringify(Store.exportData(), null, 2), 'application/json');
+  },
+
+  /* ---------- CSV ---------- */
+  csvEscape(v) {
+    v = String(v == null ? '' : v);
+    return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  },
+
+  toCSV(rows) {
+    return rows.map(r => r.map(this.csvEscape).join(',')).join('\r\n');
+  },
+
+  itemRows() {
+    const head = ['Name', 'Category', 'Station', 'Unit', 'Current Stock', 'Min Stock', 'Unit Cost', 'Stock Value', 'Supplier', 'Notes'];
+    const rows = Store.state.items.map(i => [
+      i.name, i.category, Store.stationOf(i.category), i.unit, i.currentStock, i.minStock,
+      i.cost || 0, Math.round(Math.max(0, i.currentStock) * (i.cost || 0) * 100) / 100, i.supplier || '', i.notes || ''
+    ]);
+    return [head, ...rows];
+  },
+
+  txRows(txs) {
+    txs = txs || Store.state.transactions;
+    const head = ['Date', 'Time', 'Employee', 'Item', 'Action', 'Change', 'Unit', 'Reason', 'Note'];
+    const rows = txs.map(t => [
+      t.date, new Date(t.ts).toTimeString().slice(0, 8), t.employee, t.itemName,
+      (Store.ACTIONS[t.action] || {}).label || t.action, t.delta, t.unit, t.reason, t.note
+    ]);
+    return [head, ...rows];
+  },
+
+  exportItemsCSV() {
+    U.download('cafestock-inventory-' + this.stamp() + '.csv', '﻿' + this.toCSV(this.itemRows()), 'text/csv');
+  },
+
+  exportTxCSV(txs, name) {
+    U.download((name || 'cafestock-transactions-') + this.stamp() + '.csv', '﻿' + this.toCSV(this.txRows(txs)), 'text/csv');
+  },
+
+  /* ---------- Excel (.xls, SpreadsheetML — no libraries needed) ---------- */
+  exportExcel(sheets, filename) {
+    // sheets: [{name, rows: [[...],[...]]}]
+    const x = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const cell = v => {
+      const t = (typeof v === 'number' && isFinite(v)) ? 'Number' : 'String';
+      return '<Cell><Data ss:Type="' + t + '">' + x(v) + '</Data></Cell>';
+    };
+    const ws = s =>
+      '<Worksheet ss:Name="' + x(s.name).slice(0, 31) + '"><Table>' +
+      s.rows.map(r => '<Row>' + r.map(cell).join('') + '</Row>').join('') +
+      '</Table></Worksheet>';
+    const xml =
+      '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>' +
+      '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
+      sheets.map(ws).join('') + '</Workbook>';
+    U.download(filename || 'cafestock-' + this.stamp() + '.xls', xml, 'application/vnd.ms-excel');
+  },
+
+  exportFullExcel() {
+    this.exportExcel([
+      { name: 'Inventory', rows: this.itemRows() },
+      { name: 'Transactions', rows: this.txRows() }
+    ], 'cafestock-full-' + this.stamp() + '.xls');
+  },
+
+  /* ---------- Import ---------- */
+  importFile(file, cb) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const text = reader.result;
+        if (file.name.endsWith('.json')) {
+          Store.importData(JSON.parse(text));
+          cb(null, 'Full backup restored — ' + Store.state.items.length + ' items');
+        } else if (file.name.endsWith('.csv')) {
+          const n = this.importItemsCSV(text);
+          cb(null, n + ' items imported from CSV');
+        } else {
+          cb('Please choose a .json backup or .csv file');
+        }
+      } catch (e) {
+        cb('Import failed: ' + e.message);
+      }
+    };
+    reader.readAsText(file);
+  },
+
+  /* CSV import: matches items by name; updates stock/cost/min, creates new items */
+  importItemsCSV(text) {
+    const rows = this.parseCSV(text);
+    if (!rows.length) throw new Error('Empty CSV');
+    const head = rows[0].map(h => h.trim().toLowerCase());
+    const col = name => head.findIndex(h => h.includes(name));
+    const cName = col('name'), cCat = col('categ'), cUnit = col('unit'),
+          cStock = col('current'), cMin = col('min'), cCost = col('cost'),
+          cSup = col('supplier'), cNotes = col('note');
+    if (cName < 0) throw new Error('CSV needs a "Name" column');
+    let n = 0;
+    rows.slice(1).forEach(r => {
+      const name = (r[cName] || '').trim();
+      if (!name) return;
+      let item = Store.state.items.find(i => i.name.toLowerCase() === name.toLowerCase());
+      if (!item) {
+        item = { id: U.id(), name, category: 'Dry Goods', unit: 'PCS', currentStock: 0, minStock: 1, cost: 0, supplier: '', notes: '', photo: '', updatedAt: Date.now() };
+        Store.state.items.push(item);
+      }
+      if (cCat >= 0 && r[cCat]) item.category = r[cCat].trim();
+      if (cUnit >= 0 && r[cUnit]) item.unit = r[cUnit].trim();
+      if (cStock >= 0 && r[cStock] !== '') item.currentStock = parseFloat(r[cStock]) || 0;
+      if (cMin >= 0 && r[cMin] !== '') item.minStock = parseFloat(r[cMin]) || 0;
+      if (cCost >= 0 && r[cCost] !== '') item.cost = parseFloat(r[cCost]) || 0;
+      if (cSup >= 0) item.supplier = (r[cSup] || '').trim();
+      if (cNotes >= 0) item.notes = (r[cNotes] || '').trim();
+      item.updatedAt = Date.now();
+      n++;
+    });
+    Store.persist();
+    return n;
+  },
+
+  parseCSV(text) {
+    const rows = []; let row = [], cur = '', inQ = false;
+    text = text.replace(/^﻿/, '');
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (inQ) {
+        if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') inQ = false;
+        else cur += ch;
+      } else if (ch === '"') inQ = true;
+      else if (ch === ',') { row.push(cur); cur = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(cur); cur = '';
+        if (row.some(c => c !== '')) rows.push(row);
+        row = [];
+      } else cur += ch;
+    }
+    row.push(cur);
+    if (row.some(c => c !== '')) rows.push(row);
+    return rows;
+  }
+};
+
+
+/* ========== js/sheets.js ========== */
+/* Google Sheets sync via a Google Apps Script web app.
+   Setup: the user deploys apps-script/Code.gs as a web app and pastes
+   its URL into Settings. Push sends the entire state; Pull retrieves it.
+   POST uses Content-Type text/plain so no CORS preflight is needed. */
+
+const Sheets = {
+  url() { return (Store.state.settings.sheetsUrl || '').trim(); },
+
+  configured() { return !!this.url(); },
+
+  async push() {
+    if (!this.configured()) throw new Error('Add your Apps Script URL in Settings first');
+    const res = await fetch(this.url(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'push', data: Store.exportData() })
+    });
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || 'Push failed');
+    Store.state.settings.lastSync = Date.now();
+    Store.state.settings.dirty = false;
+    Store.persist(false);
+    return out;
+  },
+
+  async pull() {
+    if (!this.configured()) throw new Error('Add your Apps Script URL in Settings first');
+    const res = await fetch(this.url() + (this.url().includes('?') ? '&' : '?') + 'action=pull');
+    const out = await res.json();
+    if (out.error) throw new Error(out.error);
+    if (!out.data) throw new Error('No backup found in the sheet yet — push first');
+    // Keep the local Sheets URL so pulling never disconnects us
+    const url = Store.state.settings.sheetsUrl;
+    Store.importData(out.data);
+    Store.state.settings.sheetsUrl = url;
+    Store.state.settings.lastSync = Date.now();
+    Store.state.settings.dirty = false;
+    Store.persist(false);
+    return out;
+  },
+
+  async test() {
+    const res = await fetch(this.url() + (this.url().includes('?') ? '&' : '?') + 'action=ping');
+    const out = await res.json();
+    if (!out.ok) throw new Error('Unexpected response');
+    return true;
+  }
+};
+
+/* When we come back online with unsynced changes, remind the user */
+window.addEventListener('online', () => {
+  if (Store.state && Store.state.settings.dirty && Sheets.configured()) {
+    U.toast('Back online — remember to sync to Google Sheets');
+  }
+});
+
+
+/* ========== js/charts.js ========== */
+/* Tiny dependency-free charts. Bar chart renders as inline SVG,
+   horizontal distributions render as styled divs. */
+
+const Charts = {
+  /* data: [{label, value}] — vertical bars, e.g. usage per day */
+  bars(data, opts = {}) {
+    const W = 700, H = opts.height || 200, pad = 24, bottom = 26;
+    const max = Math.max(1, ...data.map(d => d.value));
+    const bw = (W - pad * 2) / data.length;
+    let svg = '';
+    data.forEach((d, i) => {
+      const h = Math.round((d.value / max) * (H - bottom - 18));
+      const x = pad + i * bw + bw * 0.15;
+      const y = H - bottom - h;
+      svg += `<rect x="${x.toFixed(1)}" y="${y}" width="${(bw * 0.7).toFixed(1)}" height="${h}" rx="4" fill="var(--accent)" opacity="${d.value ? 1 : 0.25}"/>`;
+      if (d.value) svg += `<text x="${(x + bw * 0.35).toFixed(1)}" y="${y - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">${U.qty(d.value)}</text>`;
+      svg += `<text x="${(x + bw * 0.35).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="var(--muted)">${U.esc(d.label)}</text>`;
+    });
+    return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
+  },
+
+  /* data: [{label, value, display?}] — horizontal bar list */
+  hbars(data, fmt) {
+    const max = Math.max(1, ...data.map(d => d.value));
+    return data.map(d => `
+      <div class="hbar-row">
+        <div class="hbar-label" title="${U.esc(d.label)}">${U.esc(d.label)}</div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${Math.max(2, Math.round(d.value / max * 100))}%"></div></div>
+        <div class="hbar-val">${d.display != null ? d.display : U.qty(d.value)}</div>
+      </div>`).join('') || '<div class="empty small">No data yet</div>';
+  }
+};
+
+
+/* ========== js/app.js ========== */
+/* CaféStock — main application: routing, views, and interactions.
+   Views render into #view. Navigation is hash-based (#/dashboard, …)
+   so it works on GitHub Pages with zero configuration. */
+
+const App = {
+  routes: [
+    { path: 'dashboard', label: 'Dashboard', icon: '📊' },
+    { path: 'count', label: 'Count', icon: '📋' },
+    { path: 'items', label: 'Items', icon: '📦' },
+    { path: 'history', label: 'History', icon: '🕘' },
+    { path: 'reports', label: 'Reports', icon: '📄' },
+    { path: 'settings', label: 'Settings', icon: '⚙️' }
+  ],
+
+  // transient UI state (not persisted)
+  ui: { search: '', catFilter: '', stockFilter: '', station: 'All', histFilter: '', countDate: U.today() },
+
+  /* ================= boot ================= */
+  init() {
+    Store.load();
+    this.applyTheme();
+    this.renderNav();
+    document.getElementById('brandName').textContent = Store.state.settings.shopName || 'CaféStock';
+    window.addEventListener('hashchange', () => this.route());
+    this.refreshEmployeeChip();
+    this.refreshSyncDot();
+    this.route();
+    if (!Store.currentEmployee()) this.pickEmployee();
+  },
+
+  route() {
+    const path = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('?')[0];
+    const r = this.routes.find(x => x.path === path) || this.routes[0];
+    document.querySelectorAll('#sideNav a, #tabbar a').forEach(a =>
+      a.classList.toggle('active', a.dataset.path === r.path));
+    document.getElementById('topbarTitle').textContent =
+      r.path === 'dashboard' ? (Store.state.settings.shopName || 'Dashboard') : r.label;
+    const fn = {
+      dashboard: this.renderDashboard, count: this.renderCount, items: this.renderItems,
+      history: this.renderHistory, reports: this.renderReports, settings: this.renderSettings
+    }[r.path];
+    document.getElementById('view').innerHTML = fn.call(this);
+    const after = { count: this.afterCount, reports: this.afterReports }[r.path];
+    if (after) after.call(this);
+    window.scrollTo(0, 0);
+  },
+
+  rerender() { this.route(); },
+
+  renderNav() {
+    const links = p => this.routes.map(r =>
+      `<a href="#/${r.path}" data-path="${r.path}"><span class="${p}">${r.icon}</span><span>${r.label}</span></a>`).join('');
+    document.getElementById('sideNav').innerHTML = links('side-ico');
+    document.getElementById('tabbar').innerHTML = links('tab-ico');
+  },
+
+  /* ================= theme / employee / sync ================= */
+  applyTheme() {
+    document.documentElement.dataset.theme = Store.state.settings.theme || 'light';
+  },
+  toggleTheme() {
+    Store.state.settings.theme = Store.state.settings.theme === 'dark' ? 'light' : 'dark';
+    Store.persist(false);
+    this.applyTheme();
+  },
+
+  refreshEmployeeChip() {
+    const name = Store.currentEmployee() || 'Who’s working?';
+    document.getElementById('employeeChip').textContent = '👤 ' + name;
+    document.getElementById('employeeChipTop').textContent = '👤 ' + (Store.currentEmployee() ? Store.currentEmployee().split(' ')[0] : '?');
+  },
+
+  refreshSyncDot() {
+    const dot = document.getElementById('syncDot');
+    if (dot) dot.classList.toggle('show', !!(Store.state.settings.dirty && Sheets.configured()));
+  },
+
+  pickEmployee() {
+    const emps = Store.state.settings.employees;
+    const cur = Store.currentEmployee();
+    this.modal(`
+      <h2>Who's working right now?</h2>
+      <p class="muted small" style="margin-top:-8px">Every stock change is recorded under this name — like signing the sheet, but automatic.</p>
+      <div class="emp-grid">
+        ${emps.map(e => `<button class="${e === cur ? 'active' : ''}" onclick="App.setEmployee('${U.esc(e)}')">${U.esc(e)}</button>`).join('')}
+      </div>
+      <hr class="sep">
+      <button class="btn block" onclick="App.closeModal(); location.hash='#/settings'">➕ Manage employees in Settings</button>
+    `);
+  },
+  setEmployee(name) {
+    Store.setEmployee(name);
+    this.refreshEmployeeChip();
+    this.closeModal();
+    U.toast('Hi ' + name + '! Changes will be logged under your name.');
+  },
+
+  /* ================= modal & helpers ================= */
+  modal(html) {
+    document.getElementById('modalRoot').innerHTML = `
+      <div class="modal-overlay" onclick="if(event.target===this)App.closeModal()">
+        <div class="modal"><button class="modal-close" onclick="App.closeModal()">✕</button>${html}</div>
+      </div>`;
+  },
+  closeModal() { document.getElementById('modalRoot').innerHTML = ''; },
+
+  stockBadge(i) {
+    if (i.currentStock <= 0) return '<span class="badge danger">Out</span>';
+    if (i.currentStock <= i.minStock) return '<span class="badge warn">Low</span>';
+    return '<span class="badge ok">OK</span>';
+  },
+
+  /* ================= DASHBOARD ================= */
+  renderDashboard() {
+    const s = Store.state;
+    const low = Store.lowStock(), out = Store.outOfStock(), stale = Store.staleItems();
+    const value = Store.inventoryValue();
+
+    // usage over the last 7 days (from the transaction log)
+    const days = [];
+    for (let d = 6; d >= 0; d--) {
+      const date = U.daysAgo(d);
+      const totalOut = s.transactions.filter(t => t.date === date && t.action === 'usage')
+        .reduce((sum, t) => sum + Math.abs(t.delta), 0);
+      days.push({ label: new Date(date + 'T12:00').toLocaleDateString(undefined, { weekday: 'short' }), value: Math.round(totalOut * 10) / 10 });
+    }
+
+    // most used items, last 30 days
+    const usage = Store.usageBetween(U.daysAgo(30), U.today());
+    const mostUsed = Object.entries(usage)
+      .map(([id, u]) => ({ item: Store.getItem(id), out: u.out }))
+      .filter(x => x.item && x.out > 0)
+      .sort((a, b) => b.out - a.out).slice(0, 6)
+      .map(x => ({ label: x.item.name, value: x.out, display: U.qty(x.out) + ' ' + x.item.unit }));
+
+    // value by category
+    const catVal = {};
+    s.items.forEach(i => { catVal[i.category] = (catVal[i.category] || 0) + Math.max(0, i.currentStock) * (i.cost || 0); });
+    const catBars = Object.entries(catVal).filter(([, v]) => v > 0)
+      .sort((a, b) => b[1] - a[1]).slice(0, 8)
+      .map(([label, v]) => ({ label, value: v, display: U.money(v) }));
+
+    const recent = [...s.items].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5);
+    const todayCount = Store.getCount(U.today());
+
+    return `
+      <div class="grid cols-4">
+        <div class="card stat"><div class="stat-num">${s.items.length}</div><div class="stat-label">Items tracked</div></div>
+        <div class="card stat ok"><div class="stat-num">${U.money(value)}</div><div class="stat-label">Inventory value</div></div>
+        <div class="card stat warn"><div class="stat-num">${low.length}</div><div class="stat-label">Low stock</div></div>
+        <div class="card stat danger"><div class="stat-num">${out.length}</div><div class="stat-label">Out of stock</div></div>
+      </div>
+
+      <div class="card">
+        <h3>Today's count</h3>
+        ${todayCount
+          ? (todayCount.status === 'closed'
+            ? `<div class="alert muted">✅ Closed by ${U.esc(todayCount.closedBy)} at ${U.fmtTime(todayCount.closedAt)}</div>`
+            : `<div class="alert warn">📋 In progress — opened by ${U.esc(todayCount.openedBy)}</div>`)
+          : `<div class="alert muted">No count started for today yet.</div>`}
+        <a class="btn primary block" href="#/count">📋 ${todayCount ? (todayCount.status === 'closed' ? 'View today’s count' : 'Continue today’s count') : 'Start today’s count'}</a>
+      </div>
+
+      ${(out.length || low.length || stale.length) ? `<div class="card"><h3>Needs attention</h3>
+        ${out.slice(0, 6).map(i => `<div class="alert danger" onclick="App.openItem('${i.id}')" style="cursor:pointer">🚨 <span style="flex:1">${U.esc(i.name)} is <b>out of stock</b></span></div>`).join('')}
+        ${low.slice(0, 6).map(i => `<div class="alert warn" onclick="App.openItem('${i.id}')" style="cursor:pointer">⚠️ <span style="flex:1">${U.esc(i.name)} is low — ${U.qty(i.currentStock)} ${U.esc(i.unit)} left (min ${U.qty(i.minStock)})</span></div>`).join('')}
+        ${stale.length ? `<div class="alert muted">🕘 ${stale.length} item${stale.length > 1 ? 's' : ''} not updated in ${Store.state.settings.staleDays}+ days</div>` : ''}
+        ${(out.length + low.length) > 12 ? `<a class="btn small" href="#/items" onclick="App.ui.stockFilter='low'">See all →</a>` : ''}
+      </div>` : ''}
+
+      <div class="grid cols-2" style="align-items:start">
+        <div class="card">
+          <h3>Usage — last 7 days</h3>
+          ${days.some(d => d.value) ? Charts.bars(days) : '<div class="empty small">Usage appears here after you close daily counts</div>'}
+        </div>
+        <div class="card">
+          <h3>Most used — 30 days</h3>
+          ${Charts.hbars(mostUsed)}
+        </div>
+      </div>
+
+      <div class="grid cols-2" style="align-items:start">
+        <div class="card">
+          <h3>Value by category</h3>
+          ${Charts.hbars(catBars)}
+        </div>
+        <div class="card">
+          <h3>Recently updated</h3>
+          ${recent.map(i => `
+            <div class="item-row" style="margin-bottom:6px" onclick="App.openItem('${i.id}')">
+              <div class="item-main"><div class="item-name">${U.esc(i.name)}</div>
+              <div class="item-sub">${U.timeAgo(i.updatedAt)}</div></div>
+              <div class="item-stock"><span class="qty">${U.qty(i.currentStock)}</span> <span class="unit">${U.esc(i.unit)}</span></div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  },
+
+  /* ================= DAILY COUNT ================= */
+  renderCount() {
+    const date = this.ui.countDate;
+    const count = Store.getCount(date);
+    const cats = Store.state.settings.categories;
+    const station = this.ui.station;
+
+    let body;
+    if (!count) {
+      body = `
+        <div class="card" style="text-align:center; padding:32px 20px">
+          <div style="font-size:44px">📋</div>
+          <p style="font-weight:700; font-size:17px; margin:8px 0 4px">Start the count for ${U.fmtDate(date)}</p>
+          <p class="muted small" style="margin-top:0">Beginning stock is filled in automatically from current stock — no more copying yesterday's endings by hand.</p>
+          <button class="btn primary block" onclick="App.startCount()">▶️ Start count</button>
+        </div>`;
+    } else {
+      const closed = count.status === 'closed';
+      const stations = station === 'All' ? ['Barista', 'Kitchen'] : [station];
+      let rowsHtml = '';
+      stations.forEach(st => {
+        cats[st].forEach(cat => {
+          const items = Store.state.items.filter(i => i.category === cat);
+          if (!items.length) return;
+          rowsHtml += `<div class="count-cat">${U.esc(cat)}</div>`;
+          items.forEach(i => {
+            const r = count.rows[i.id] || { beg: i.currentStock, in: '', out: '', spoil: '', end: '' };
+            rowsHtml += this.countRowHtml(i, r, closed);
+          });
+        });
+      });
+      body = `
+        <div class="count-bar">
+          <div class="filters">
+            ${['All', 'Barista', 'Kitchen'].map(s => `<button class="chip ${station === s ? 'active' : ''}" onclick="App.ui.station='${s}';App.rerender()">${s}</button>`).join('')}
+          </div>
+          ${closed
+            ? `<div class="alert muted" style="margin:0">✅ Day closed by ${U.esc(count.closedBy)} at ${U.fmtTime(count.closedAt)} — stock levels updated.</div>`
+            : `<button class="btn primary block" onclick="App.confirmCloseCount()">✅ Close the day &amp; update stock</button>`}
+        </div>
+        ${rowsHtml}
+        ${!closed ? `<button class="btn primary block" onclick="App.confirmCloseCount()" style="margin-top:10px">✅ Close the day &amp; update stock</button>` : ''}`;
+    }
+
+    return `
+      <div class="card" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+        <label style="flex:1; min-width:170px"><input type="date" value="${date}" max="${U.today()}" onchange="App.ui.countDate=this.value;App.rerender()"></label>
+        <span class="muted small">BEG auto-fills · MISSING auto-computes · leave OUT blank to derive usage from ending count</span>
+      </div>
+      ${body}`;
+  },
+
+  countRowHtml(item, r, closed) {
+    const dis = closed ? 'disabled' : '';
+    const inp = (field, val) => `
+      <div class="ci"><span>${field}</span>
+        <input type="number" inputmode="decimal" step="any" min="0" ${dis}
+          value="${val === '' || val == null ? '' : val}"
+          class="${val !== '' && val != null ? 'touched' : ''}"
+          onchange="App.setCountCell('${item.id}','${field.toLowerCase()}',this.value)"></div>`;
+    const v = this.countVariance(item, r);
+    return `
+      <div class="count-row" id="cr-${item.id}">
+        <div class="cr-head">
+          <span class="cr-name">${U.esc(item.name)}</span>
+          <span class="cr-beg">BEG <b>${U.qty(parseFloat(r.beg) || 0)}</b> ${U.esc(item.unit)}</span>
+        </div>
+        <div class="count-inputs">
+          ${inp('IN', r.in)}${inp('OUT', r.out)}${inp('SPOIL', r.spoil)}${inp('END', r.end)}
+          <div class="cr-var ${v.cls}" id="var-${item.id}">${v.text}</div>
+        </div>
+      </div>`;
+  },
+
+  /* variance / expected-ending readout for a count row */
+  countVariance(item, r) {
+    const n = v => { const x = parseFloat(v); return isNaN(x) ? null : x; };
+    const beg = n(r.beg) ?? item.currentStock;
+    const inn = n(r.in) || 0, spoil = n(r.spoil) || 0;
+    const out = n(r.out), end = n(r.end);
+    if (end == null) {
+      const exp = beg + inn - (out || 0) - spoil;
+      return { text: 'exp ' + U.qty(exp), cls: '' };
+    }
+    if (out == null) {
+      const used = beg + inn - spoil - end;
+      return { text: used >= 0 ? 'used ' + U.qty(used) : '+' + U.qty(-used) + '?', cls: used >= 0 ? 'good' : 'bad' };
+    }
+    const missing = Math.round((beg + inn - out - spoil - end) * 100) / 100;
+    if (missing === 0) return { text: '✓ 0', cls: 'good' };
+    return { text: (missing > 0 ? '−' : '+') + U.qty(Math.abs(missing)) + ' var', cls: 'bad' };
+  },
+
+  afterCount() {},
+
+  startCount() {
+    if (!Store.currentEmployee()) return this.pickEmployee();
+    Store.startCount(this.ui.countDate);
+    this.rerender();
+    U.toast('Count started — beginning stock auto-filled');
+  },
+
+  setCountCell(itemId, field, value) {
+    const count = Store.getCount(this.ui.countDate);
+    if (!count || count.status === 'closed') return;
+    const r = count.rows[itemId] || (count.rows[itemId] = { beg: (Store.getItem(itemId) || {}).currentStock || 0, in: '', out: '', spoil: '', end: '' });
+    r[field] = value === '' ? '' : parseFloat(value);
+    Store.persist();
+    // live-update the variance cell without a full rerender
+    const item = Store.getItem(itemId);
+    const v = this.countVariance(item, r);
+    const el = document.getElementById('var-' + itemId);
+    if (el) { el.textContent = v.text; el.className = 'cr-var ' + v.cls; }
+  },
+
+  confirmCloseCount() {
+    if (!Store.currentEmployee()) return this.pickEmployee();
+    const count = Store.getCount(this.ui.countDate);
+    const touched = Object.values(count.rows).filter(r => [r.in, r.out, r.spoil, r.end].some(v => v !== '' && v != null)).length;
+    this.modal(`
+      <h2>Close the day?</h2>
+      <p class="small">You entered numbers for <b>${touched}</b> item${touched === 1 ? '' : 's'}. Closing will:</p>
+      <ul class="small">
+        <li>Set each counted item's stock to its <b>ENDING</b> value</li>
+        <li>Log deliveries, usage, spoilage and any <b>missing</b> variance</li>
+        <li>Carry endings forward as tomorrow's <b>BEG</b> automatically</li>
+      </ul>
+      <p class="small muted">Items you left blank keep their current stock.</p>
+      <div class="btn-row">
+        <button class="btn" onclick="App.closeModal()">Keep counting</button>
+        <button class="btn primary" style="flex:1" onclick="App.doCloseCount()">✅ Close day as ${U.esc(Store.currentEmployee())}</button>
+      </div>`);
+  },
+
+  doCloseCount() {
+    Store.closeCount(this.ui.countDate);
+    this.closeModal();
+    this.rerender();
+    U.toast('Day closed — stock updated ✅');
+  },
+
+  /* ================= ITEMS ================= */
+  renderItems() {
+    const { search, catFilter, stockFilter } = this.ui;
+    const q = search.trim().toLowerCase();
+    let items = Store.state.items.filter(i => {
+      if (q && !(i.name.toLowerCase().includes(q) || (i.supplier || '').toLowerCase().includes(q))) return false;
+      if (catFilter && i.category !== catFilter) return false;
+      if (stockFilter === 'low' && !(i.currentStock > 0 && i.currentStock <= i.minStock)) return false;
+      if (stockFilter === 'out' && i.currentStock > 0) return false;
+      return true;
+    });
+    this.sortByCategory(items);
+
+    let html = `
+      <div class="search-row">
+        <input type="search" placeholder="🔍 Search items or suppliers…" value="${U.esc(search)}"
+          oninput="App.ui.search=this.value;App.rerenderItemsList()">
+        <button class="btn primary" onclick="App.openItem()">➕ Add</button>
+      </div>
+      <div class="filters">
+        <button class="chip ${!stockFilter ? 'active' : ''}" onclick="App.ui.stockFilter='';App.rerender()">All</button>
+        <button class="chip ${stockFilter === 'low' ? 'active' : ''}" onclick="App.ui.stockFilter='low';App.rerender()">⚠️ Low</button>
+        <button class="chip ${stockFilter === 'out' ? 'active' : ''}" onclick="App.ui.stockFilter='out';App.rerender()">🚨 Out</button>
+        <select style="width:auto; min-height:40px; border-radius:999px; padding:6px 14px" onchange="App.ui.catFilter=this.value;App.rerender()">
+          <option value="">All categories</option>
+          ${Store.allCategories().map(c => `<option ${catFilter === c ? 'selected' : ''}>${U.esc(c)}</option>`).join('')}
+        </select>
+      </div>
+      <div id="itemsList">${this.itemsListHtml(items)}</div>`;
+    return html;
+  },
+
+  /* keep the sheet's category order (Barista sections first, then Kitchen) */
+  sortByCategory(items) {
+    const order = Store.allCategories();
+    items.sort((a, b) => {
+      const ca = order.indexOf(a.category), cb = order.indexOf(b.category);
+      return ca !== cb ? (ca === -1 ? 999 : ca) - (cb === -1 ? 999 : cb) : a.name.localeCompare(b.name);
+    });
+  },
+
+  itemsListHtml(items) {
+    if (!items.length) return '<div class="empty">No items match.</div>';
+    let html = '', lastCat = '';
+    items.forEach(i => {
+      if (i.category !== lastCat) { html += `<div class="count-cat">${U.esc(i.category)}</div>`; lastCat = i.category; }
+      html += `
+        <div class="item-row">
+          <div class="item-photo">${i.photo ? `<img src="${i.photo}" alt="">` : '📦'}</div>
+          <div class="item-main" onclick="App.openItem('${i.id}')">
+            <div class="item-name">${U.esc(i.name)} ${this.stockBadge(i)}</div>
+            <div class="item-sub">${U.esc(i.unit)} · min ${U.qty(i.minStock)}${i.cost ? ' · ' + U.money(i.cost) + '/' + U.esc(i.unit).toLowerCase() : ''}${i.supplier ? ' · ' + U.esc(i.supplier) : ''}</div>
+          </div>
+          <div class="item-stock"><div class="qty">${U.qty(i.currentStock)}</div><div class="unit">${U.esc(i.unit)}</div></div>
+          <div class="stepper">
+            <button onclick="App.quickStep('${i.id}',-1)" title="Use 1">−</button>
+            <button onclick="App.quickStep('${i.id}',1)" title="Add 1">+</button>
+          </div>
+        </div>`;
+    });
+    return html;
+  },
+
+  rerenderItemsList() {
+    // fast path for typing in search: only refresh the list, keep input focus
+    const q = this.ui.search.trim().toLowerCase();
+    const { catFilter, stockFilter } = this.ui;
+    let items = Store.state.items.filter(i => {
+      if (q && !(i.name.toLowerCase().includes(q) || (i.supplier || '').toLowerCase().includes(q))) return false;
+      if (catFilter && i.category !== catFilter) return false;
+      if (stockFilter === 'low' && !(i.currentStock > 0 && i.currentStock <= i.minStock)) return false;
+      if (stockFilter === 'out' && i.currentStock > 0) return false;
+      return true;
+    });
+    this.sortByCategory(items);
+    const el = document.getElementById('itemsList');
+    if (el) el.innerHTML = this.itemsListHtml(items);
+  },
+
+  quickStep(id, dir) {
+    if (!Store.currentEmployee()) return this.pickEmployee();
+    Store.applyAction(id, dir > 0 ? 'delivery' : 'usage', 1, { reason: 'Quick ' + (dir > 0 ? '+1' : '−1') });
+    this.rerenderItemsList();
+    const i = Store.getItem(id);
+    U.toast(`${i.name}: ${U.qty(i.currentStock)} ${i.unit}`);
+  },
+
+  /* ----- item editor + actions modal ----- */
+  openItem(id) {
+    const isNew = !id;
+    const i = id ? Store.getItem(id) : {
+      id: '', name: '', category: 'Coffee & Tea', unit: 'PACK',
+      currentStock: 0, minStock: 1, cost: 0, supplier: '', notes: '', photo: ''
+    };
+    if (!i) return;
+    const acts = ['delivery', 'usage', 'waste', 'spoiled', 'damaged', 'returned', 'transfer', 'adjust'];
+    this.modal(`
+      <h2>${isNew ? 'Add item' : U.esc(i.name)}</h2>
+      ${!isNew ? `
+        <div class="card" style="display:flex; align-items:center; gap:14px; margin-bottom:16px">
+          <div class="item-photo" style="width:56px;height:56px;font-size:26px" onclick="document.getElementById('photoInput').click()" title="Tap to set photo">
+            ${i.photo ? `<img src="${i.photo}">` : '📷'}
+          </div>
+          <div style="flex:1">
+            <div style="font-size:26px; font-weight:800">${U.qty(i.currentStock)} <span class="muted" style="font-size:14px">${U.esc(i.unit)}</span> ${this.stockBadge(i)}</div>
+            <div class="muted small">Updated ${U.timeAgo(i.updatedAt)}</div>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-bottom:16px">
+          ${acts.map(a => `<button class="btn small" onclick="App.openAction('${i.id}','${a}')">${Store.ACTIONS[a].icon} ${Store.ACTIONS[a].label.split(' (')[0]}</button>`).join('')}
+        </div>
+        <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="App.setPhoto('${i.id}', this.files[0])">
+        <hr class="sep">` : ''}
+      <form onsubmit="App.saveItemForm(event,'${i.id}')">
+        <label class="field"><span>Item name</span><input type="text" name="name" required value="${U.esc(i.name)}"></label>
+        <div class="grid cols-2">
+          <label class="field"><span>Category</span>
+            <select name="category">${Store.allCategories().map(c => `<option ${i.category === c ? 'selected' : ''}>${U.esc(c)}</option>`).join('')}</select></label>
+          <label class="field"><span>Unit</span>
+            <select name="unit">${Store.state.settings.units.map(u => `<option ${i.unit === u ? 'selected' : ''}>${U.esc(u)}</option>`).join('')}</select></label>
+        </div>
+        <div class="grid cols-2">
+          ${isNew ? `<label class="field"><span>Starting stock</span><input type="number" step="any" min="0" name="currentStock" value="${i.currentStock}"></label>` : ''}
+          <label class="field"><span>Min stock (low-stock alert)</span><input type="number" step="any" min="0" name="minStock" value="${i.minStock}"></label>
+          <label class="field"><span>Cost per unit (${U.esc(Store.state.settings.currency)})</span><input type="number" step="any" min="0" name="cost" value="${i.cost || 0}"></label>
+        </div>
+        <label class="field"><span>Supplier</span><input type="text" name="supplier" value="${U.esc(i.supplier)}" list="supplierList">
+          <datalist id="supplierList">${(Store.state.settings.suppliers || []).map(s => `<option>${U.esc(s)}</option>`).join('')}</datalist></label>
+        <label class="field"><span>Notes</span><input type="text" name="notes" value="${U.esc(i.notes)}"></label>
+        <div class="btn-row">
+          ${!isNew ? `<button type="button" class="btn danger" onclick="App.deleteItemConfirm('${i.id}')">Delete</button>` : ''}
+          <button type="submit" class="btn primary" style="flex:1">💾 Save</button>
+        </div>
+      </form>`);
+  },
+
+  saveItemForm(e, id) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const existing = id ? Store.getItem(id) : null;
+    const item = existing || { id: U.id(), photo: '', currentStock: parseFloat(f.get('currentStock')) || 0, updatedAt: Date.now() };
+    item.name = f.get('name').trim();
+    item.category = f.get('category');
+    item.unit = f.get('unit');
+    item.minStock = parseFloat(f.get('minStock')) || 0;
+    item.cost = parseFloat(f.get('cost')) || 0;
+    item.supplier = (f.get('supplier') || '').trim();
+    item.notes = (f.get('notes') || '').trim();
+    if (item.supplier && !Store.state.settings.suppliers.includes(item.supplier)) {
+      Store.state.settings.suppliers.push(item.supplier);
+    }
+    Store.saveItem(item);
+    if (!existing) Store.logTx(item, 'adjust', item.currentStock, { reason: 'Item created' });
+    Store.persist();
+    this.closeModal();
+    this.rerender();
+    U.toast(existing ? 'Item saved' : 'Item added');
+  },
+
+  setPhoto(id, file) {
+    if (!file) return;
+    U.thumb(file, dataUrl => {
+      const i = Store.getItem(id);
+      i.photo = dataUrl;
+      Store.persist();
+      this.openItem(id);
+    });
+  },
+
+  deleteItemConfirm(id) {
+    const i = Store.getItem(id);
+    this.modal(`
+      <h2>Delete ${U.esc(i.name)}?</h2>
+      <p class="small muted">The item is removed from the list. Its history stays in the log.</p>
+      <div class="btn-row">
+        <button class="btn" style="flex:1" onclick="App.openItem('${id}')">Cancel</button>
+        <button class="btn danger" style="flex:1" onclick="Store.deleteItem('${id}');App.closeModal();App.rerender();U.toast('Deleted')">Delete</button>
+      </div>`);
+  },
+
+  openAction(id, action) {
+    if (!Store.currentEmployee()) return this.pickEmployee();
+    const i = Store.getItem(id);
+    const a = Store.ACTIONS[action];
+    const isAdjust = action === 'adjust';
+    this.modal(`
+      <h2>${a.icon} ${a.label} — ${U.esc(i.name)}</h2>
+      <p class="muted small" style="margin-top:-8px">Current stock: <b>${U.qty(i.currentStock)} ${U.esc(i.unit)}</b></p>
+      <form onsubmit="App.submitAction(event,'${id}','${action}')">
+        <label class="field"><span>${isAdjust ? 'New exact stock level' : 'Quantity (' + U.esc(i.unit) + ')'}</span>
+          <input type="number" step="any" min="0" name="qty" required autofocus style="font-size:22px; font-weight:800; text-align:center"
+            value="${isAdjust ? i.currentStock : ''}"></label>
+        <label class="field"><span>Reason / note (optional)</span><input type="text" name="reason" placeholder="${isAdjust ? 'e.g. recount, correction' : 'e.g. delivery from supplier, spilled'}"></label>
+        <button class="btn primary block" type="submit">Confirm as ${U.esc(Store.currentEmployee())}</button>
+      </form>`);
+  },
+
+  submitAction(e, id, action) {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const qty = parseFloat(f.get('qty'));
+    if (isNaN(qty)) return;
+    Store.applyAction(id, action, qty, { reason: (f.get('reason') || '').trim() });
+    this.closeModal();
+    this.rerender();
+    const i = Store.getItem(id);
+    U.toast(`${i.name}: now ${U.qty(i.currentStock)} ${i.unit}`);
+  },
+
+  /* ================= HISTORY ================= */
+  renderHistory() {
+    const q = this.ui.histFilter.trim().toLowerCase();
+    let txs = Store.state.transactions;
+    if (q) txs = txs.filter(t =>
+      t.itemName.toLowerCase().includes(q) || t.employee.toLowerCase().includes(q) ||
+      (Store.ACTIONS[t.action] || {}).label.toLowerCase().includes(q) || t.date.includes(q));
+    const shown = txs.slice(0, 300);
+
+    let html = `
+      <div class="search-row">
+        <input type="search" placeholder="🔍 Filter by item, employee, action, date…" value="${U.esc(this.ui.histFilter)}"
+          oninput="App.ui.histFilter=this.value;App.rerender()">
+        <button class="btn" onclick="Exporter.exportTxCSV()">⬇️ CSV</button>
+      </div>
+      <div class="card">`;
+    if (!shown.length) html += '<div class="empty">No activity yet. Close a daily count or use item actions to build history.</div>';
+    let lastDate = '';
+    shown.forEach(t => {
+      if (t.date !== lastDate) { html += `<div class="count-cat">${U.fmtDate(t.date)}</div>`; lastDate = t.date; }
+      const a = Store.ACTIONS[t.action] || { icon: '•', label: t.action };
+      html += `
+        <div class="log-row">
+          <div class="log-ico">${a.icon}</div>
+          <div class="log-main">
+            <div class="log-title">${U.esc(t.itemName)} — ${a.label}</div>
+            <div class="log-sub">${U.fmtTime(t.ts)} · 👤 ${U.esc(t.employee)}${t.reason ? ' · ' + U.esc(t.reason) : ''}${t.note ? ' · ' + U.esc(t.note) : ''}</div>
+          </div>
+          <div class="log-qty ${t.delta > 0 ? 'pos' : t.delta < 0 ? 'neg' : ''}">${t.delta > 0 ? '+' : ''}${U.qty(t.delta)} ${U.esc(t.unit)}</div>
+        </div>`;
+    });
+    if (txs.length > 300) html += `<div class="empty small">Showing latest 300 of ${txs.length} — export CSV for the full log.</div>`;
+    html += '</div>';
+    return html;
+  },
+
+  /* ================= REPORTS ================= */
+  rpt: { from: U.daysAgo(6), to: U.today() },
+
+  renderReports() {
+    return `
+      <div class="card no-print">
+        <div class="filters">
+          <button class="chip" onclick="App.setRange(0)">Today</button>
+          <button class="chip" onclick="App.setRange(6)">7 days</button>
+          <button class="chip" onclick="App.setRange(29)">30 days</button>
+        </div>
+        <div class="grid cols-2">
+          <label class="field"><span>From</span><input type="date" id="rptFrom" value="${this.rpt.from}" onchange="App.rpt.from=this.value;App.rerender()"></label>
+          <label class="field"><span>To</span><input type="date" id="rptTo" value="${this.rpt.to}" onchange="App.rpt.to=this.value;App.rerender()"></label>
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="App.downloadReport('csv')">⬇️ CSV</button>
+          <button class="btn" onclick="App.downloadReport('xls')">⬇️ Excel</button>
+          <button class="btn" onclick="window.print()">🖨️ Print / PDF</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Stock movement — ${U.fmtDate(this.rpt.from)} to ${U.fmtDate(this.rpt.to)}</h3>
+        <div class="table-wrap" id="rptTable"></div>
+      </div>`;
+  },
+
+  setRange(days) {
+    this.rpt.from = U.daysAgo(days);
+    this.rpt.to = U.today();
+    this.rerender();
+  },
+
+  /* Build the movement report: opening stock is reconstructed by
+     subtracting all logged deltas since the report start date. */
+  reportRows() {
+    const { from, to } = this.rpt;
+    const usage = Store.usageBetween(from, to);
+    const sinceFrom = Store.netChangeSince(from);
+    const head = ['Item', 'Unit', 'Opening', 'In', 'Out', 'Spoil/Waste', 'Missing', 'Current', 'Value'];
+    const rows = [];
+    Store.state.items.forEach(i => {
+      const u = usage[i.id] || { in: 0, out: 0, spoil: 0, missing: 0 };
+      const opening = Math.round((i.currentStock - (sinceFrom[i.id] || 0)) * 100) / 100;
+      const active = u.in || u.out || u.spoil || u.missing;
+      rows.push({
+        active,
+        cells: [i.name, i.unit, opening, r2(u.in), r2(u.out), r2(u.spoil), r2(u.missing),
+          i.currentStock, r2(Math.max(0, i.currentStock) * (i.cost || 0))]
+      });
+    });
+    rows.sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0) || b.cells[4] - a.cells[4]);
+    return { head, rows };
+    function r2(n) { return Math.round(n * 100) / 100; }
+  },
+
+  afterReports() {
+    const { head, rows } = this.reportRows();
+    const totalVal = rows.reduce((s, r) => s + r.cells[8], 0);
+    document.getElementById('rptTable').innerHTML = `
+      <table class="rpt">
+        <thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${rows.map(r => `<tr style="${r.active ? '' : 'opacity:.45'}">${r.cells.map((c, idx) =>
+            `<td>${idx === 0 ? U.esc(c) : idx === 8 ? U.money(c) : U.qty(c)}</td>`).join('')}</tr>`).join('')}
+        </tbody>
+        <tfoot><tr><th colspan="8" style="text-align:right">Total inventory value</th><th>${U.money(totalVal)}</th></tr></tfoot>
+      </table>`;
+  },
+
+  downloadReport(kind) {
+    const { head, rows } = this.reportRows();
+    const data = [head, ...rows.map(r => r.cells)];
+    const name = 'cafestock-report-' + this.rpt.from + '_to_' + this.rpt.to;
+    if (kind === 'csv') U.download(name + '.csv', '﻿' + Exporter.toCSV(data), 'text/csv');
+    else Exporter.exportExcel([{ name: 'Report', rows: data }], name + '.xls');
+  },
+
+  /* ================= SETTINGS ================= */
+  renderSettings() {
+    const s = Store.state.settings;
+    const backups = Store.getBackups();
+    return `
+      <div class="card">
+        <h3>Shop</h3>
+        <label class="field"><span>Coffee shop name</span>
+          <input type="text" value="${U.esc(s.shopName)}" onchange="App.setSetting('shopName', this.value)"></label>
+        <div class="grid cols-2">
+          <label class="field"><span>Currency symbol</span>
+            <input type="text" value="${U.esc(s.currency)}" onchange="App.setSetting('currency', this.value)"></label>
+          <label class="field"><span>"Not updated" alert after (days)</span>
+            <input type="number" min="1" value="${s.staleDays}" onchange="App.setSetting('staleDays', parseInt(this.value)||3)"></label>
+        </div>
+        <button class="btn" onclick="App.toggleTheme()">🌓 Toggle dark / light mode</button>
+      </div>
+
+      <div class="card">
+        <h3>Employees</h3>
+        <p class="muted small">Staff tap their name when they start a shift — every change is logged under it.</p>
+        <div class="btn-row" style="margin-bottom:10px">
+          ${s.employees.map((e, i) => `<button class="chip" onclick="App.removeListItem('employees',${i})" title="Tap to remove">${U.esc(e)} ✕</button>`).join('')}
+        </div>
+        <form onsubmit="App.addListItem(event,'employees')" class="search-row" style="margin:0">
+          <input type="text" name="v" placeholder="New employee name" required>
+          <button class="btn primary">Add</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Categories & units</h3>
+        <p class="muted small"><b>Barista:</b> ${s.categories.Barista.map(U.esc).join(' · ')}</p>
+        <p class="muted small"><b>Kitchen:</b> ${s.categories.Kitchen.map(U.esc).join(' · ')}</p>
+        <div class="grid cols-2">
+          <form onsubmit="App.addCategory(event,'Barista')" class="search-row" style="margin:0">
+            <input type="text" name="v" placeholder="New barista category"><button class="btn small">Add</button>
+          </form>
+          <form onsubmit="App.addCategory(event,'Kitchen')" class="search-row" style="margin:0">
+            <input type="text" name="v" placeholder="New kitchen category"><button class="btn small">Add</button>
+          </form>
+        </div>
+        <hr class="sep">
+        <p class="muted small"><b>Units:</b> ${s.units.map(U.esc).join(' · ')}</p>
+        <form onsubmit="App.addListItem(event,'units')" class="search-row" style="margin:0">
+          <input type="text" name="v" placeholder="New unit (e.g. BOX)"><button class="btn small">Add</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Google Sheets sync</h3>
+        <p class="muted small">Paste the web-app URL from the one-time Apps Script setup (see <b>GOOGLE_SHEETS_SETUP.md</b> in the project). Then push to back up, pull to restore on any device.</p>
+        <label class="field"><span>Apps Script web app URL</span>
+          <input type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${U.esc(s.sheetsUrl)}"
+            onchange="App.setSetting('sheetsUrl', this.value.trim())"></label>
+        <div class="btn-row">
+          <button class="btn" onclick="App.sheetsDo('test')">🔌 Test</button>
+          <button class="btn primary" onclick="App.sheetsDo('push')">⬆️ Push to Sheets</button>
+          <button class="btn" onclick="App.sheetsPullConfirm()">⬇️ Pull from Sheets</button>
+        </div>
+        <p class="muted small" style="margin-bottom:0">
+          ${s.lastSync ? 'Last synced ' + U.timeAgo(s.lastSync) : 'Never synced'}
+          ${s.dirty && s.sheetsUrl ? ' · <b style="color:var(--warn)">unsynced local changes</b>' : ''}
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Export & import</h3>
+        <div class="btn-row">
+          <button class="btn" onclick="Exporter.exportJSON()">⬇️ JSON (full backup)</button>
+          <button class="btn" onclick="Exporter.exportItemsCSV()">⬇️ CSV (inventory)</button>
+          <button class="btn" onclick="Exporter.exportFullExcel()">⬇️ Excel (.xls)</button>
+        </div>
+        <hr class="sep">
+        <label class="field"><span>Import a .json backup or items .csv</span>
+          <input type="file" accept=".json,.csv" onchange="App.importFile(this.files[0])"></label>
+      </div>
+
+      <div class="card">
+        <h3>Automatic backups (kept in this browser)</h3>
+        <p class="muted small">A snapshot is saved automatically as you work (max ${Store.MAX_BACKUPS}, one per 10 min).</p>
+        ${backups.length ? backups.map(b => `
+          <div class="log-row">
+            <div class="log-main"><div class="log-title">${new Date(b.ts).toLocaleString()}</div>
+            <div class="log-sub">${Math.round(b.data.length / 1024)} KB</div></div>
+            <button class="btn small" onclick="App.downloadBackup(${b.ts})">⬇️</button>
+            <button class="btn small" onclick="App.restoreBackupConfirm(${b.ts})">↩️ Restore</button>
+          </div>`).join('') : '<div class="empty small">No automatic backups yet</div>'}
+      </div>
+
+      <div class="card">
+        <h3>Danger zone</h3>
+        <button class="btn danger" onclick="App.resetConfirm()">🗑️ Erase everything & reload sample data</button>
+      </div>`;
+  },
+
+  setSetting(key, val) {
+    Store.state.settings[key] = val;
+    Store.persist();
+    if (key === 'shopName') document.getElementById('brandName').textContent = val || 'CaféStock';
+    U.toast('Saved');
+  },
+
+  addListItem(e, key) {
+    e.preventDefault();
+    const v = new FormData(e.target).get('v').trim();
+    if (v && !Store.state.settings[key].includes(v)) {
+      Store.state.settings[key].push(v);
+      Store.persist();
+    }
+    this.rerender();
+  },
+
+  removeListItem(key, idx) {
+    const v = Store.state.settings[key][idx];
+    if (!confirm('Remove "' + v + '"?')) return;
+    Store.state.settings[key].splice(idx, 1);
+    Store.persist();
+    this.rerender();
+  },
+
+  addCategory(e, station) {
+    e.preventDefault();
+    const v = new FormData(e.target).get('v').trim();
+    if (v && !Store.allCategories().includes(v)) {
+      Store.state.settings.categories[station].push(v);
+      Store.persist();
+    }
+    this.rerender();
+  },
+
+  async sheetsDo(kind) {
+    try {
+      U.toast(kind === 'push' ? 'Pushing…' : kind === 'pull' ? 'Pulling…' : 'Testing…');
+      if (kind === 'test') { await Sheets.test(); U.toast('✅ Connected to Google Sheets'); }
+      if (kind === 'push') { await Sheets.push(); U.toast('✅ Pushed to Google Sheets'); }
+      if (kind === 'pull') { await Sheets.pull(); U.toast('✅ Pulled from Google Sheets'); this.applyTheme(); }
+      this.rerender();
+    } catch (err) {
+      U.toast('❌ ' + err.message);
+    }
+  },
+
+  sheetsPullConfirm() {
+    this.modal(`
+      <h2>Pull from Google Sheets?</h2>
+      <p class="small">This <b>replaces everything on this device</b> with the last data pushed to your sheet. An automatic backup of the current data is kept just in case.</p>
+      <div class="btn-row">
+        <button class="btn" style="flex:1" onclick="App.closeModal()">Cancel</button>
+        <button class="btn primary" style="flex:1" onclick="App.closeModal();App.sheetsDo('pull')">⬇️ Pull</button>
+      </div>`);
+  },
+
+  importFile(file) {
+    if (!file) return;
+    Exporter.importFile(file, (err, msg) => {
+      if (err) return U.toast('❌ ' + err);
+      this.applyTheme();
+      this.rerender();
+      U.toast('✅ ' + msg);
+    });
+  },
+
+  downloadBackup(ts) {
+    const b = Store.getBackups().find(x => x.ts === ts);
+    if (b) U.download('cafestock-autobackup-' + new Date(ts).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json', b.data, 'application/json');
+  },
+
+  restoreBackupConfirm(ts) {
+    this.modal(`
+      <h2>Restore this backup?</h2>
+      <p class="small">Data from <b>${new Date(ts).toLocaleString()}</b> will replace what's currently on this device.</p>
+      <div class="btn-row">
+        <button class="btn" style="flex:1" onclick="App.closeModal()">Cancel</button>
+        <button class="btn primary" style="flex:1" onclick="App.closeModal();Store.restoreBackup(${ts});App.applyTheme();App.rerender();U.toast('Backup restored')">↩️ Restore</button>
+      </div>`);
+  },
+
+  resetConfirm() {
+    this.modal(`
+      <h2>Erase everything?</h2>
+      <p class="small">All items, history and settings on this device are deleted and replaced with the original sample data. Export a JSON backup first if you're not sure!</p>
+      <div class="btn-row">
+        <button class="btn" style="flex:1" onclick="App.closeModal()">Cancel</button>
+        <button class="btn danger" style="flex:1" onclick="App.closeModal();Store.resetAll();App.applyTheme();App.rerender();U.toast('Reset to sample data')">Erase</button>
+      </div>`);
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => App.init());
+
+  </script>
+  <script>
+    // One-time cleanup: remove any service worker + caches left by the old multi-file version
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+    }
+    if (window.caches && caches.keys) {
+      caches.keys().then(keys => keys.forEach(k => caches.delete(k))).catch(() => {});
     }
   </script>
 </body>
