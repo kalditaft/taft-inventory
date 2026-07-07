@@ -1,0 +1,223 @@
+/* Sample data transcribed from the shop's paper inventory sheets (July 2026).
+   Format: [name, category, unit, currentStock, minStock, unitCost]
+   Costs are rough placeholders — edit each item to set real costs. */
+
+const SEED_CATEGORIES = {
+  Barista: [
+    'Coffee & Tea', 'Milk & Dairy', 'Syrups & Sauces', 'Jams & Add-ons',
+    'Powders & Mixes', 'Cups & Packaging', 'Pastry'
+  ],
+  Kitchen: [
+    'Proteins & Frozen', 'Dry Goods', 'Sauces & Seasoning',
+    'Condiments & Spices', 'Fresh Produce', 'Cleaning & Supplies'
+  ]
+};
+
+const SEED_UNITS = ['PACK', 'PCS', 'BTL', 'TUB', 'CAN', 'TAB', 'KG', 'SACK', 'GRAMS', 'BOX', 'LITER'];
+
+const SEED_ITEMS = [
+  // ---- Coffee & Tea ----
+  ['Coffee Beans', 'Coffee & Tea', 'PACK', 3.5, 2, 550],
+  ['Coffee Beans 2', 'Coffee & Tea', 'PACK', 0.5, 1, 550],
+  ['Black Tea', 'Coffee & Tea', 'PACK', 0.5, 0.5, 180],
+  ['Hibiscus', 'Coffee & Tea', 'PACK', 0.5, 0.5, 200],
+  ['Excess Shot', 'Coffee & Tea', 'GRAMS', 0, 0, 0],
+  // ---- Milk & Dairy ----
+  ['Full Cream Milk', 'Milk & Dairy', 'PCS', 51, 12, 95],
+  ['Oat Milk', 'Milk & Dairy', 'PCS', 5, 2, 180],
+  ['Whipped Cream', 'Milk & Dairy', 'PCS', 0.5, 1, 220],
+  ['Condensed Milk', 'Milk & Dairy', 'PCS', 3.5, 2, 55],
+  ['All Purpose Cream', 'Milk & Dairy', 'PCS', 2, 1, 75],
+  ['Leche Flan', 'Milk & Dairy', 'PCS', 1.5, 1, 60],
+  ['Vanilla Ice Cream', 'Milk & Dairy', 'TUB', 0.5, 0.5, 250],
+  // ---- Syrups & Sauces ----
+  ['Vanilla Syrup', 'Syrups & Sauces', 'BTL', 4.5, 1, 380],
+  ['French Vanilla', 'Syrups & Sauces', 'BTL', 0, 1, 380],
+  ['White Chocolate', 'Syrups & Sauces', 'BTL', 2.5, 1, 380],
+  ['Dark Chocolate', 'Syrups & Sauces', 'BTL', 1.5, 1, 380],
+  ['Caramel Sauce', 'Syrups & Sauces', 'BTL', 0.5, 1, 380],
+  ['Lemonade', 'Syrups & Sauces', 'BTL', 0, 0.5, 300],
+  ['Green Apple', 'Syrups & Sauces', 'BTL', 1.5, 0.5, 300],
+  ['Lychee', 'Syrups & Sauces', 'BTL', 1.5, 0.5, 300],
+  ['Brown Sugar Syrup', 'Syrups & Sauces', 'BTL', 0.5, 1, 320],
+  ['Ube Syrup', 'Syrups & Sauces', 'BTL', 0, 0.5, 320],
+  ['Biscoff Spread', 'Syrups & Sauces', 'BTL', 2, 1, 450],
+  ['Sugar Syrup', 'Syrups & Sauces', 'CAN', 0.5, 0.5, 150],
+  ['Peanut Butter', 'Syrups & Sauces', 'BTL', 0.5, 0.5, 180],
+  ['Honey Bee', 'Syrups & Sauces', 'BTL', 1.5, 0.5, 250],
+  // ---- Jams & Add-ons ----
+  ['Strawberry Jam', 'Jams & Add-ons', 'TUB', 2.5, 1, 200],
+  ['Nata', 'Jams & Add-ons', 'TUB', 2, 1, 120],
+  ['Coffee Jelly', 'Jams & Add-ons', 'TUB', 0, 1, 100],
+  ['Tapioca Pearls', 'Jams & Add-ons', 'PACK', 0, 1, 90],
+  // ---- Powders & Mixes ----
+  ['Matcha', 'Powders & Mixes', 'PACK', 7.5, 2, 480],
+  ['Artisan', 'Powders & Mixes', 'PACK', 0.5, 0.5, 350],
+  ['Milo', 'Powders & Mixes', 'PACK', 0, 0.5, 220],
+  ['Nutella', 'Powders & Mixes', 'PACK', 0, 0.5, 400],
+  ['Ube Powder', 'Powders & Mixes', 'PACK', 0.5, 0.5, 300],
+  ['Thai', 'Powders & Mixes', 'PACK', 0, 0.5, 280],
+  ['Okinawa', 'Powders & Mixes', 'PACK', 0, 0.5, 280],
+  ['Pink Lemonade', 'Powders & Mixes', 'PACK', 1.5, 0.5, 260],
+  ['Milktea Creamer', 'Powders & Mixes', 'PACK', 0, 1, 240],
+  ['Biscoff Cookie', 'Powders & Mixes', 'PACK', 2, 1, 190],
+  ['Ricoa Powder', 'Powders & Mixes', 'PACK', 2, 1, 160],
+  ['Powdered Milk', 'Powders & Mixes', 'PACK', 0.5, 0.5, 210],
+  ['Cinnamon', 'Powders & Mixes', 'PACK', 1.5, 0.5, 120],
+  ['Oreo Crushed', 'Powders & Mixes', 'PACK', 0.5, 0.5, 150],
+  ['Batirol', 'Powders & Mixes', 'PCS', 40, 10, 15],
+  ['Chocnut', 'Powders & Mixes', 'PACK', 0, 0.5, 100],
+  ['Himalaya Salt', 'Powders & Mixes', 'TUB', 0.5, 0.5, 130],
+  ['Asin Tibuok', 'Powders & Mixes', 'TUB', 0.5, 0.5, 200],
+  // ---- Cups & Packaging ----
+  ['Yabasha Cold Cups', 'Cups & Packaging', 'PCS', 311, 100, 4],
+  ['Chinko Cold Cups', 'Cups & Packaging', 'PCS', 436, 100, 4],
+  ['Chinko Hot Cups', 'Cups & Packaging', 'PCS', 14, 50, 4],
+  ['Dome Lids', 'Cups & Packaging', 'PACK', 3.5, 1, 120],
+  ['Cold Lids', 'Cups & Packaging', 'PACK', 5.5, 1, 110],
+  ['Hot Lids', 'Cups & Packaging', 'PACK', 0.5, 1, 110],
+  ['Cup Sleeves', 'Cups & Packaging', 'PCS', 0.5, 1, 90],
+  ['Big Straw', 'Cups & Packaging', 'PACK', 1.5, 1, 85],
+  ['Thin Straw', 'Cups & Packaging', 'PACK', 3.5, 1, 70],
+  ['Single Takeout Bag', 'Cups & Packaging', 'PACK', 1.5, 1, 95],
+  ['Double Takeout Bag', 'Cups & Packaging', 'PACK', 0.5, 1, 110],
+  ['Stirrer', 'Cups & Packaging', 'PACK', 2.5, 1, 60],
+  // ---- Pastry ----
+  ['Red Velvet', 'Pastry', 'PCS', 7, 3, 45],
+  ['Double Fudge Brownie', 'Pastry', 'PCS', 0, 3, 40],
+  ['Classic Cookies', 'Pastry', 'PCS', 0, 3, 30],
+  ['Biscoff Blondies', 'Pastry', 'PCS', 0, 3, 45],
+  ['Salted Caramel Brownie', 'Pastry', 'PCS', 0, 3, 40],
+  ['Peanut Butter Brownie', 'Pastry', 'PCS', 0, 3, 40],
+  ['Banana Muffin', 'Pastry', 'PCS', 0, 3, 35],
+  // ---- Proteins & Frozen ----
+  ['Chicken Breast', 'Proteins & Frozen', 'KG', 9, 3, 220],
+  ['Ground Beef', 'Proteins & Frozen', 'KG', 0, 2, 320],
+  ['Tonkatsu', 'Proteins & Frozen', 'PACK', 5, 2, 180],
+  ['Hungarian Sausage', 'Proteins & Frozen', 'PACK', 8, 2, 200],
+  ['Chicken Thighs', 'Proteins & Frozen', 'KG', 6, 2, 190],
+  ['Korean Spam', 'Proteins & Frozen', 'CAN', 3, 1, 160],
+  ['Crinkle Fries', 'Proteins & Frozen', 'PACK', 2, 1, 170],
+  ['Wedges', 'Proteins & Frozen', 'PACK', 2, 1, 160],
+  ['Bacon', 'Proteins & Frozen', 'PACK', 1.5, 1, 210],
+  ['Tapa', 'Proteins & Frozen', 'PACK', 12, 2, 190],
+  ['Tocino', 'Proteins & Frozen', 'PACK', 3, 1, 150],
+  ['Liempo', 'Proteins & Frozen', 'PACK', 3, 1, 260],
+  ['Longganisa', 'Proteins & Frozen', 'PACK', 14, 2, 140],
+  ['Tempura', 'Proteins & Frozen', 'PACK', 2, 1, 220],
+  ['Chicharon Bulaklak', 'Proteins & Frozen', 'PACK', 2, 1, 250],
+  ['Chili Con Carne', 'Proteins & Frozen', 'PCS', 15, 5, 80],
+  ['Sisig Bagnet', 'Proteins & Frozen', 'PACK', 0, 1, 280],
+  ['Sisig Lumpia', 'Proteins & Frozen', 'PCS', 0, 5, 25],
+  ['Butter', 'Proteins & Frozen', 'PACK', 1.5, 1, 130],
+  // ---- Dry Goods ----
+  ['Spaghetti Pasta', 'Dry Goods', 'PACK', 0, 1, 80],
+  ['Fettuccine Pasta', 'Dry Goods', 'PACK', 14, 3, 90],
+  ['Egg', 'Dry Goods', 'PCS', 104, 30, 9],
+  ['Rice', 'Dry Goods', 'SACK', 0.5, 0.5, 2400],
+  ['Bread Crumbs', 'Dry Goods', 'PACK', 1.5, 1, 70],
+  ['Flour', 'Dry Goods', 'KG', 2.5, 1, 55],
+  ['Cornstarch', 'Dry Goods', 'KG', 0, 0.5, 60],
+  ['Parsley', 'Dry Goods', 'PACK', 1.5, 0.5, 50],
+  ['Brown Sugar', 'Dry Goods', 'PACK', 0.5, 1, 65],
+  ['White Sugar', 'Dry Goods', 'PACK', 1.5, 1, 70],
+  ['Fried Garlic', 'Dry Goods', 'PACK', 0.5, 0.5, 90],
+  ['Sesame Seeds', 'Dry Goods', 'PACK', 0.5, 0.5, 60],
+  ['Takeout Bag (Kitchen)', 'Dry Goods', 'PCS', 0.5, 1, 95],
+  ['Plastic Takeout', 'Dry Goods', 'PACK', 0.5, 1, 85],
+  ['Nachos Chips', 'Dry Goods', 'PACK', 6, 2, 110],
+  ['Quick Melt Cheese', 'Dry Goods', 'PACK', 1.5, 1, 190],
+  ['Bread', 'Dry Goods', 'PCS', 0.5, 1, 75],
+  ['Century Tuna', 'Dry Goods', 'CAN', 1, 1, 45],
+  ['Reno', 'Dry Goods', 'CAN', 0, 0.5, 40],
+  ['Corned Beef', 'Dry Goods', 'CAN', 1.5, 1, 55],
+  ['Lumpia Wrapper', 'Dry Goods', 'PACK', 0, 1, 45],
+  // ---- Sauces & Seasoning ----
+  ['Buffalo Sauce', 'Sauces & Seasoning', 'BTL', 1.5, 1, 180],
+  ['Soy Garlic Sauce', 'Sauces & Seasoning', 'BTL', 1.5, 1, 180],
+  ['Korean Sauce', 'Sauces & Seasoning', 'BTL', 1.5, 1, 180],
+  ['Honey Butter Sauce', 'Sauces & Seasoning', 'BTL', 1, 1, 190],
+  ['Snow Cheese', 'Sauces & Seasoning', 'PACK', 0.5, 0.5, 150],
+  ['Mamasitas BBQ', 'Sauces & Seasoning', 'PACK', 0, 0.5, 60],
+  ['Cheese Sauce', 'Sauces & Seasoning', 'PACK', 6, 2, 95],
+  ['Pesto Sauce', 'Sauces & Seasoning', 'PACK', 2, 1, 140],
+  ['Liquid Seasoning', 'Sauces & Seasoning', 'BTL', 1.5, 1, 65],
+  ['Tomato Sauce', 'Sauces & Seasoning', 'PACK', 0.5, 1, 35],
+  ['Tomato Paste', 'Sauces & Seasoning', 'PACK', 0, 0.5, 30],
+  ['Bagoong', 'Sauces & Seasoning', 'BTL', 0.5, 0.5, 85],
+  ['Honey Bagoong', 'Sauces & Seasoning', 'PACK', 0, 0.5, 95],
+  ['Sisig Sauce', 'Sauces & Seasoning', 'PACK', 0, 0.5, 70],
+  ['Pomodoro', 'Sauces & Seasoning', 'PACK', 0, 0.5, 120],
+  // ---- Condiments & Spices ----
+  ['Salt', 'Condiments & Spices', 'PACK', 1.5, 1, 25],
+  ['Pepper', 'Condiments & Spices', 'PACK', 2.5, 1, 60],
+  ['Cumin', 'Condiments & Spices', 'PACK', 0.5, 0.5, 70],
+  ['Thyme', 'Condiments & Spices', 'PACK', 0.5, 0.5, 70],
+  ['Paprika', 'Condiments & Spices', 'PACK', 0.5, 0.5, 80],
+  ['Chicken Powder', 'Condiments & Spices', 'PACK', 1, 0.5, 90],
+  ['Soy Sauce', 'Condiments & Spices', 'TAB', 0.5, 0.5, 50],
+  ['Vinegar', 'Condiments & Spices', 'TAB', 0, 0.5, 40],
+  ['Mayonnaise', 'Condiments & Spices', 'TAB', 1.5, 1, 110],
+  ['Ketchup', 'Condiments & Spices', 'TAB', 1.5, 1, 85],
+  ['Hot Sauce', 'Condiments & Spices', 'TAB', 1.5, 0.5, 95],
+  ['Cooking Oil', 'Condiments & Spices', 'CAN', 0.5, 0.5, 650],
+  ['Beef Cubes', 'Condiments & Spices', 'PCS', 10, 5, 8],
+  ['Pork Cubes', 'Condiments & Spices', 'PCS', 5, 5, 8],
+  ['Garlic Powder', 'Condiments & Spices', 'PACK', 0, 0.5, 75],
+  ['Parmesan', 'Condiments & Spices', 'TAB', 1, 0.5, 210],
+  ['Sriracha', 'Condiments & Spices', 'BTL', 0, 0.5, 130],
+  ['Honey', 'Condiments & Spices', 'BTL', 0.5, 0.5, 190],
+  ['Peanut Butter (Kitchen)', 'Condiments & Spices', 'BTL', 0.5, 0.5, 120],
+  ['Tomato Catsup', 'Condiments & Spices', 'BTL', 1.5, 1, 75],
+  ['Salted Egg Powder', 'Condiments & Spices', 'PACK', 1.5, 0.5, 160],
+  ['Garlic Parmesan', 'Condiments & Spices', 'PACK', 1.5, 0.5, 160],
+  // ---- Fresh Produce ----
+  ['White Onion', 'Fresh Produce', 'PCS', 27, 10, 12],
+  ['Red Onion', 'Fresh Produce', 'PCS', 0, 5, 14],
+  ['Cabbage', 'Fresh Produce', 'PCS', 1.5, 1, 55],
+  ['Peeled Garlic', 'Fresh Produce', 'PCS', 2.5, 1, 90],
+  ['Carrots', 'Fresh Produce', 'PCS', 0, 3, 15],
+  ['Tomatoes', 'Fresh Produce', 'KG', 5, 2, 80],
+  ['Lemon', 'Fresh Produce', 'PCS', 6, 3, 25],
+  ['Onion Leeks', 'Fresh Produce', 'PCS', 0, 2, 20],
+  ['Celery', 'Fresh Produce', 'PCS', 3, 1, 40],
+  ['Bell Pepper', 'Fresh Produce', 'PCS', 0, 2, 30],
+  // ---- Cleaning & Supplies ----
+  ['Detergent', 'Cleaning & Supplies', 'PACK', 0.5, 0.5, 60],
+  ['Zonrox', 'Cleaning & Supplies', 'TAB', 0.5, 0.5, 45]
+];
+
+/* Build the initial application state from the seed */
+function buildSeedState() {
+  const now = Date.now();
+  const items = SEED_ITEMS.map(([name, category, unit, stock, min, cost]) => ({
+    id: U.id(),
+    name, category, unit,
+    currentStock: stock,
+    minStock: min,
+    cost: cost || 0,
+    supplier: '',
+    notes: '',
+    photo: '',
+    updatedAt: now
+  }));
+  return {
+    version: 1,
+    settings: {
+      shopName: 'My Coffee Shop',
+      currency: '₱',
+      theme: 'light',
+      staleDays: 3,
+      sheetsUrl: '',
+      lastSync: 0,
+      dirty: false,
+      employees: ['Ben', 'Ana', 'Marco'],
+      categories: SEED_CATEGORIES,
+      units: SEED_UNITS.slice(),
+      suppliers: []
+    },
+    items,
+    transactions: [],
+    counts: []
+  };
+}
