@@ -1,0 +1,2 @@
+# taft-inventory
+inventory
